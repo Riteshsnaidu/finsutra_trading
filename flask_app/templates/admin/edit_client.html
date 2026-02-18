@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Client - FINSUTRA Admin</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .header h1 i {
+            color: #4f6cf0;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            color: #2c3e50;
+            font-size: 22px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f2f5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title i {
+            color: #4f6cf0;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e1e5eb;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4f6cf0;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(79, 108, 240, 0.1);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4f6cf0 0%, #3a56d4 100%);
+            color: white;
+            padding: 14px 28px;
+            font-size: 16px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 108, 240, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(40, 167, 69, 0.3);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 193, 7, 0.3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(220, 53, 69, 0.3);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+        }
+        
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(23, 162, 184, 0.3);
+        }
+        
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .action-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 5px solid #4f6cf0;
+            transition: all 0.3s ease;
+        }
+        
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .action-card h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .action-card p {
+            color: #6c757d;
+            font-size: 14px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .danger-zone {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            border: 2px solid #f5c6cb;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        
+        .danger-zone h4 {
+            color: #721c24;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .danger-zone p {
+            color: #721c24;
+            font-size: 14px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4f6cf0;
+        }
+        
+        .info-item label {
+            display: block;
+            color: #6c757d;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .info-item .value {
+            color: #2c3e50;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .flash-message {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .flash-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .flash-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .flash-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .actions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .btn-group .btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-user-edit"></i> Edit Client - {{ client.name if client.name else 'N/A' }}</h1>
+            <a href="/admin/dashboard" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category if category in ['success', 'error', 'info'] else 'info' }}">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Client Information Card -->
+        <div class="card">
+            <h2 class="section-title"><i class="fas fa-user-circle"></i> Client Information</h2>
+            
+            <form method="POST" action="/admin/update-client/{{ client._id }}">
+                <div class="form-grid">
+                    <!-- Personal Info -->
+                    <div class="form-group">
+                        <label for="name"><i class="fas fa-user"></i> Full Name *</label>
+                        <input type="text" id="name" name="name" value="{{ client.name if client.name else '' }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email"><i class="fas fa-envelope"></i> Email Address *</label>
+                        <input type="email" id="email" name="email" value="{{ client.email if client.email else '' }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="client_code"><i class="fas fa-id-card"></i> Client Code *</label>
+                        <input type="text" id="client_code" name="client_code" value="{{ client.client_code if client.client_code else '' }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone"><i class="fas fa-phone"></i> Phone Number</label>
+                        <input type="tel" id="phone" name="phone" value="{{ client.phone if client.phone else '' }}">
+                    </div>
+                    
+                    <!-- Financial Info -->
+                    <div class="form-group">
+                        <label for="investment_amount"><i class="fas fa-rupee-sign"></i> Investment Amount (₹)</label>
+                        <input type="number" id="investment_amount" name="investment_amount" 
+                               value="{{ client.investment_amount if client.investment_amount else 0 }}" 
+                               step="0.01" min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="current_balance"><i class="fas fa-wallet"></i> Current Balance (₹)</label>
+                        <input type="number" id="current_balance" name="current_balance" 
+                               value="{{ client.current_balance if client.current_balance else 0 }}" 
+                               step="0.01">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="total_profit"><i class="fas fa-chart-line"></i> Total Profit/Loss (₹)</label>
+                        <input type="number" id="total_profit" name="total_profit" 
+                               value="{{ client.total_profit if client.total_profit else 0 }}" 
+                               step="0.01">
+                    </div>
+                    
+                    <!-- Dates -->
+                    <div class="form-group">
+                        <label for="expiry_date"><i class="fas fa-calendar-times"></i> Expiry Date</label>
+                        {% if client.expiry_date and client.expiry_date != 'Not set' %}
+                            {% if client.expiry_date is string %}
+                                <input type="date" id="expiry_date" name="expiry_date" value="{{ client.expiry_date[:10] if client.expiry_date else '' }}">
+                            {% else %}
+                                <input type="date" id="expiry_date" name="expiry_date" value="{{ client.expiry_date.strftime('%Y-%m-%d') if client.expiry_date else '' }}">
+                            {% endif %}
+                        {% else %}
+                            <input type="date" id="expiry_date" name="expiry_date" value="">
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Documents -->
+                    <div class="form-group">
+                        <label for="pan_number"><i class="fas fa-file-contract"></i> PAN Number</label>
+                        <input type="text" id="pan_number" name="pan_number" value="{{ client.pan_number if client.pan_number else '' }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="aadhaar_number"><i class="fas fa-id-badge"></i> Aadhaar Number</label>
+                        <input type="text" id="aadhaar_number" name="aadhaar_number" value="{{ client.aadhaar_number if client.aadhaar_number else '' }}">
+                    </div>
+                </div>
+                
+                <!-- Checkboxes -->
+                <div class="form-row">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="active" name="active" value="true" 
+                               {% if client.status == 'active' or client.active == 1 or client.active == True %}checked{% endif %}>
+                        <label for="active">Active Account</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="bot_active" name="bot_active" value="true" 
+                               {% if client.bot_active %}checked{% endif %}>
+                        <label for="bot_active">Trading Bot Active</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="risk_profile_completed" name="risk_profile_completed" value="true" 
+                               {% if client.risk_profile_completed %}checked{% endif %}>
+                        <label for="risk_profile_completed">Risk Profile Completed</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="kyc_verified" name="kyc_verified" value="true" 
+                               {% if client.kyc_verified %}checked{% endif %}>
+                        <label for="kyc_verified">KYC Verified</label>
+                    </div>
+                </div>
+                
+                <!-- Form Buttons -->
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Update Client Information
+                    </button>
+                    <a href="/admin/dashboard" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Quick Actions Card -->
+        <div class="card">
+            <h2 class="section-title"><i class="fas fa-bolt"></i> Quick Actions</h2>
+            
+            <div class="actions-grid">
+                <!-- Password Reset -->
+                <div class="action-card">
+                    <h4><i class="fas fa-key"></i> Reset Password</h4>
+                    <p>Generate a new password for this client. The new password will be displayed after reset.</p>
+                    <a href="/admin/reset-password/{{ client._id }}" class="btn btn-warning" 
+                       onclick="return confirm('Reset password for {{ client.name }}?')">
+                        <i class="fas fa-redo"></i> Reset Password
+                    </a>
+                </div>
+                
+                <!-- Toggle Status -->
+                <div class="action-card">
+                    <h4><i class="fas fa-toggle-on"></i> Account Status</h4>
+                    <p>Current: 
+                        <span class="status-badge {% if client.status == 'active' or client.active == 1 or client.active == True %}status-active{% else %}status-inactive{% endif %}">
+                            {{ 'ACTIVE' if client.status == 'active' or client.active == 1 or client.active == True else 'INACTIVE' }}
+                        </span>
+                    </p>
+                    <a href="/admin/toggle-status/{{ client._id }}" class="btn {% if client.status == 'active' or client.active == 1 or client.active == True %}btn-danger{% else %}btn-success{% endif %}"
+                       onclick="return confirm('{% if client.status == 'active' or client.active == 1 or client.active == True %}Deactivate{% else %}Activate{% endif %} account for {{ client.name }}?')">
+                        <i class="fas fa-power-off"></i> 
+                        {% if client.status == 'active' or client.active == 1 or client.active == True %}
+                            Deactivate Account
+                        {% else %}
+                            Activate Account
+                        {% endif %}
+                    </a>
+                </div>
+                
+                <!-- View Details -->
+                <div class="action-card">
+                    <h4><i class="fas fa-chart-bar"></i> View Details</h4>
+                    <p>View complete client details including trading history, performance, and compliance data.</p>
+                    <a href="/admin/client/{{ client.client_code }}" class="btn btn-primary">
+                        <i class="fas fa-eye"></i> View Client Details
+                    </a>
+                </div>
+                
+                <!-- Data Folder -->
+                <div class="action-card">
+                    <h4><i class="fas fa-folder-open"></i> Data Folder</h4>
+                    <p>Access client's data folder containing all documents, trades, and compliance files.</p>
+                    <a href="/admin/client/{{ client.client_code }}/data-folder" class="btn btn-info">
+                        <i class="fas fa-folder"></i> Open Data Folder
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Information Display -->
+        <div class="card">
+            <h2 class="section-title"><i class="fas fa-info-circle"></i> Client Information</h2>
+            
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Client ID</label>
+                    <div class="value">{{ client._id }}</div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Client Code</label>
+                    <div class="value">{{ client.client_code if client.client_code else 'Not assigned' }}</div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Created At</label>
+                    <div class="value">
+                        {% if client.created_at %}
+                            {% if client.created_at is string %}
+                                {{ client.created_at }}
+                            {% else %}
+                                {{ client.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% endif %}
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Last Login</label>
+                    <div class="value">
+                        {% if client.last_login %}
+                            {% if client.last_login is string %}
+                                {{ client.last_login }}
+                            {% else %}
+                                {{ client.last_login.strftime('%Y-%m-%d %H:%M:%S') }}
+                            {% endif %}
+                        {% else %}
+                            Never
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Account Status</label>
+                    <div class="value">
+                        <span class="status-badge {% if client.status == 'active' or client.active == 1 or client.active == True %}status-active{% else %}status-inactive{% endif %}">
+                            {{ 'ACTIVE' if client.status == 'active' or client.active == 1 or client.active == True else 'INACTIVE' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Trading Bot</label>
+                    <div class="value">
+                        <span class="status-badge {% if client.bot_active %}status-active{% else %}status-inactive{% endif %}">
+                            {{ 'ACTIVE' if client.bot_active else 'INACTIVE' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Risk Profile</label>
+                    <div class="value">
+                        <span class="status-badge {% if client.risk_profile_completed %}status-active{% else %}status-pending{% endif %}">
+                            {{ 'COMPLETED' if client.risk_profile_completed else 'PENDING' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>KYC Status</label>
+                    <div class="value">
+                        <span class="status-badge {% if client.kyc_verified %}status-active{% else %}status-pending{% endif %}">
+                            {{ 'VERIFIED' if client.kyc_verified else 'PENDING' }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Investment Amount</label>
+                    <div class="value">₹{{ "%.2f"|format(client.investment_amount if client.investment_amount else 0) }}</div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Current Balance</label>
+                    <div class="value">₹{{ "%.2f"|format(client.current_balance if client.current_balance else 0) }}</div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Total Profit/Loss</label>
+                    <div class="value">
+                        <span style="color: {% if (client.total_profit or 0) >= 0 %}#28a745{% else %}#dc3545{% endif %};">
+                            ₹{{ "%.2f"|format(client.total_profit if client.total_profit else 0) }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Email</label>
+                    <div class="value">{{ client.email if client.email else 'Not provided' }}</div>
+                </div>
+                
+                <div class="info-item">
+                    <label>Phone</label>
+                    <div class="value">{{ client.phone if client.phone else 'Not provided' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+            <h4><i class="fas fa-exclamation-triangle"></i> Danger Zone</h4>
+            <p>
+                <strong>Warning:</strong> Deleting a client is a permanent action that cannot be undone. 
+                This will remove all client data including trading history, documents, and settings.
+            </p>
+            <a href="/admin/delete-client/{{ client._id }}" class="btn btn-danger"
+               onclick="return confirm('⚠️ WARNING: This will permanently delete {{ client.name }} ({{ client.client_code }}) and all associated data.\\n\\nThis action cannot be undone!\\n\\nAre you absolutely sure?')">
+                <i class="fas fa-trash-alt"></i> Delete Client Permanently
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-focus on name field
+            const nameInput = document.getElementById('name');
+            if (nameInput) nameInput.focus();
+            
+            // Set default expiry date if empty
+            const expiryInput = document.getElementById('expiry_date');
+            if (expiryInput && !expiryInput.value) {
+                const oneYearLater = new Date();
+                oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+                expiryInput.value = oneYearLater.toISOString().split('T')[0];
+            }
+            
+            // Format currency inputs
+            const currencyInputs = document.querySelectorAll('input[type="number"]');
+            currencyInputs.forEach(input => {
+                input.addEventListener('blur', function() {
+                    if (this.value && !isNaN(this.value)) {
+                        this.value = parseFloat(this.value).toFixed(2);
+                    }
+                });
+            });
+            
+            // Confirm before leaving if changes were made
+            let formChanged = false;
+            const formInputs = document.querySelectorAll('input, select, textarea');
+            formInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    formChanged = true;
+                });
+                input.addEventListener('input', function() {
+                    formChanged = true;
+                });
+            });
+            
+            window.addEventListener('beforeunload', function(e) {
+                if (formChanged) {
+                    e.preventDefault();
+                    e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+                }
+            });
+            
+            // Form submit handler
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    // Validate required fields
+                    const requiredFields = form.querySelectorAll('[required]');
+                    let valid = true;
+                    
+                    requiredFields.forEach(field => {
+                        if (!field.value.trim()) {
+                            valid = false;
+                            field.style.borderColor = '#dc3545';
+                            field.focus();
+                        } else {
+                            field.style.borderColor = '';
+                        }
+                    });
+                    
+                    if (!valid) {
+                        e.preventDefault();
+                        alert('Please fill in all required fields.');
+                        return false;
+                    }
+                    
+                    // Validate email format
+                    const emailField = document.getElementById('email');
+                    if (emailField && emailField.value) {
+                        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                        if (!emailRegex.test(emailField.value)) {
+                            e.preventDefault();
+                            emailField.style.borderColor = '#dc3545';
+                            emailField.focus();
+                            alert('Please enter a valid email address.');
+                            return false;
+                        }
+                    }
+                    
+                    return true;
+                });
+            }
+        });
+        
+        // Copy client ID to clipboard
+        function copyClientId() {
+            const clientId = '{{ client._id }}';
+            navigator.clipboard.writeText(clientId).then(function() {
+                alert('Client ID copied to clipboard!');
+            }).catch(function(err) {
+                console.error('Failed to copy: ', err);
+            });
+        }
+        
+        // Format date for display
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-IN', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>

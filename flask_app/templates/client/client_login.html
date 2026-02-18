@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FINSUTRA | Client Login</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root { 
+      --accent: #4f6cf0; 
+      --success: #28a745; 
+      --border: #ddd; 
+      --error: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin:0; padding:0; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .box {
+      background: white;
+      padding: 45px 40px;
+      border-radius: 20px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+
+    .brand { font-size: 34px; font-weight: 900; color: var(--accent); margin-bottom: 10px; }
+    h1 { font-size: 24px; color: var(--accent); margin-bottom: 30px; font-weight: 600; }
+
+    .input-group { position: relative; margin: 20px 0; }
+    .input-icon {
+      position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+      color: #888; font-size: 18px;
+    }
+
+    /* FIXED INPUT SPACING FOR MOBILE + DESKTOP */
+    input {
+      width: 100%;
+      padding: 16px 70px 16px 52px;  /* Right space for eye icon */
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 16px;
+      background: #fafafa;
+    }
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(79,108,240,0.15);
+    }
+
+    /* FIXED EYE ICON - NOW STAYS RIGHT ALWAYS */
+    .eye-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #555;
+      font-size: 20px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* BUTTONS */
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      margin-top: 15px;
+    }
+    .btn-login { background: var(--accent); }
+    .btn-fp { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .btn-signup { background: var(--success); margin-top: 15px; }
+
+    /* STRENGTH METER */
+    #strengthBox {
+      margin-top: -10px;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 600;
+      height: 22px;
+    }
+
+    /* SIGNUP SECTION */
+    .signup-section {
+      margin-top: 30px;
+      padding-top: 25px;
+      border-top: 1px solid #ddd;
+      text-align: left;
+    }
+    .signup-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #444;
+    }
+    .signup-description {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+
+    .signup-features {
+      background: #f8f9fa;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .signup-features li {
+      margin-bottom: 7px;
+      font-size: 13.5px;
+      color: #555;
+    }
+    .feature-icon { color: var(--success); margin-right: 6px; }
+
+
+    /* 📱 MOBILE PATCH FIX */
+    @media (max-width: 480px) {
+      input {
+        padding: 16px 80px 16px 50px; /* More right space */
+      }
+      .eye-btn {
+        right: 8px; /* keep tight to right */
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <div class="brand">FINSUTRA</div>
+    <h1>Client Login</h1>
+
+    <!-- FIXED FORM POST -->
+    <form id="loginForm" action="/auth/login-process" method="POST">
+
+      <!-- EMAIL -->
+      <div class="input-group">
+        <i class="fas fa-envelope input-icon"></i>
+        <input type="email" name="email" id="email" placeholder="Email Address" required autocomplete="email">
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="input-group">
+        <i class="fas fa-lock input-icon"></i>
+
+        <input 
+          type="password" 
+          name="password" 
+          id="passField" 
+          placeholder="Password"
+          required
+          autocomplete="current-password"
+          oninput="checkStrength()"
+        >
+
+        <button type="button" class="eye-btn" onclick="togglePass()">
+          <i class="fas fa-eye" id="eyeIcon"></i>
+        </button>
+      </div>
+
+      <div id="strengthBox"><span id="strengthText"></span></div>
+
+      <button type="submit" class="btn-login">Login to Dashboard</button>
+                <div class="text-center mt-3 mb-3">
+                  <a href="/auth/forgot-password" class="text-decoration-none">
+                        🔒 Forgot Password?
+                    </a>
+                </div>
+
+      <!-- FINGERPRINT BUTTON -->
+      <button type="button" class="btn-fp" onclick="startFingerprint()">
+        <i class="fas fa-fingerprint"></i> Login with Fingerprint
+      </button>
+    </form>
+
+    <!-- SIGNUP SECTION -->
+    <div class="signup-section">
+      <div class="signup-title">New to FINSUTRA?</div>
+      <div class="signup-description">Create your trading account and start your investment journey</div>
+
+      <div class="signup-features">
+        <ul>
+          <li><i class="fas fa-check feature-icon"></i> Automatic Client Code Generation</li>
+          <li><i class="fas fa-check feature-icon"></i> Complete Risk Profiling</li>
+          <li><i class="fas fa-check feature-icon"></i> Real-time Portfolio Tracking</li>
+          <li><i class="fas fa-check feature-icon"></i> AI-Powered Trading Insights</li>
+        </ul>
+      </div>
+
+      <a href="/client/signup">
+        <button class="btn-signup"><i class="fas fa-user-plus"></i> Create New Account</button>
+      </a>
+
+      <div class="signup-description" style="font-size: 13px; margin-top: 15px;">
+        Get your unique Client Code instantly after registration
+      </div>
+    </div>
+  </div>
+
+<script>
+/* SHOW / HIDE PASSWORD */
+function togglePass() {
+  const field = document.getElementById('passField');
+  const icon = document.getElementById('eyeIcon');
+
+  if (field.type === 'password') {
+    field.type = 'text';
+    icon.classList.replace('fa-eye', 'fa-eye-slash');
+  } else {
+    field.type = 'password';
+    icon.classList.replace('fa-eye-slash', 'fa-eye');
+  }
+}
+
+/* PASSWORD STRENGTH CHECK */
+function checkStrength() {
+  const pwd = document.getElementById("passField").value;
+  const text = document.getElementById("strengthText");
+  const box = document.getElementById("strengthBox");
+
+  let strength = 0;
+  if (pwd.length >= 6) strength++;
+  if (/[A-Z]/.test(pwd)) strength++;
+  if (/[0-9]/.test(pwd)) strength++;
+  if (/[^A-Za-z0-9]/.test(pwd)) strength++;
+
+  if (pwd.length === 0) {
+    text.innerHTML = "";
+    box.style.color = "";
+    return;
+  }
+
+  if (strength <= 1) {
+    text.innerHTML = "Weak";
+    box.style.color = "#ef4444";
+  }
+  else if (strength === 2) {
+    text.innerHTML = "Medium";
+    box.style.color = "#fb923c";
+  }
+  else {
+    text.innerHTML = "Strong";
+    box.style.color = "#22c55e";
+  }
+}
+
+/* FINGERPRINT AUTH */
+async function startFingerprint() {
+  try {
+    const publicKey = await fetch("/client/fp-request").then(r => r.json());
+
+    const credential = await navigator.credentials.get({ publicKey });
+
+    const verify = await fetch("/client/fp-verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credential)
+    });
+
+    if (verify.ok) window.location = "/client/dashboard";
+    else alert("Fingerprint verification failed");
+  } 
+  catch (err) {
+    alert("Fingerprint not supported on this device");
+  }
+}
+</script>
+
+</body>
+</html>

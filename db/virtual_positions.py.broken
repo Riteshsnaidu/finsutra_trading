@@ -1,0 +1,575 @@
+import time
+import logging
+from datetime import datetime, time as dt_time, date, timedelta
+import sys
+import os
+import random
+
+        # Add project root to path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+        # Import our modules
+try:
+            from db.virtual_positions import VirtualPositionManager
+            try:
+                from trading_engine.ai.ai_master import AIMaster
+            except ImportError:
+                from trading_engine.ai.ai_master import AIMaster
+            MONGO_AVAILABLE = True
+except ImportError as e:
+    print(f"❌ Import error: {e}")
+    MONGO_AVAILABLE = False
+
+        # Configure logging
+    logging.basicConfig(
+            level=logging.INFO,
+            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            handlers=[
+                logging.FileHandler('virtual_engine.log'),
+                logging.StreamHandler()
+            ]
+        )
+    logger = logging.getLogger(__name__)
+
+        # ====================== CONFIGURATION (SAME AS MASTER BOT) ======================
+    LOT_SIZE = 75  # As per your trading_bot.py
+    RISK_PERCENT = 3.0  # 3% as per your code
+    MARGIN_PER_LOT = 300000.0  # As per your code
+
+    class VirtualEngine:
+            """Main engine for processing virtual trades"""
+
+            def __init__(self, tick_interval: int = 60):
+                """Initialize virtual trading engine"""
+                if not MONGO_AVAILABLE:
+                    logger.error("Required modules not available")
+                    print("⚠️ Some packages missing, continuing with limited functionality")
+
+                self.tick_interval = tick_interval  # seconds
+                self.is_running = False
+
+                # Initialize managers
+                self.position_manager = VirtualPositionManager()
+
+                # Shared AI instance for all clients
+                self.ai = self._init_shared_ai()
+
+                # Market data cache
+                self.market_data = {
+                    'nifty_ltp': 0.0,
+                    'last_update': None,
+                    'iv': 0.0,
+                    'noise': 0.0,
+                    'atm_strike': 0
+                }
+
+                # IV history for AI (shared across all clients)
+                self.iv_history = []
+
+                logger.info("✅ Virtual Engine initialized")
+                logger.info(f"   Tick interval: {tick_interval} seconds")
+                logger.info(f"   Lot size: {LOT_SIZE}")
+                logger.info(f"   Risk per trade: {RISK_PERCENT}%")
+                logger.info(f"   Margin per lot: ₹{MARGIN_PER_LOT:,.0f}")
+
+            def _init_shared_ai(self):
+                """Initialize shared AI with separate files for virtual trading"""
+                try:
+                    # Create AI instance
+                    ai = AIMaster()
+                    logger.info("   AI initialized for virtual trading")
+                    return ai
+
+                except Exception as e:
+                    logger.error(f"Failed to initialize AI: {e}")
+                    # Return dummy AI that always allows entry
+                    class DummyAI:
+                        def allow_entry(self, *args, **kwargs): return True
+                        def allow_reentry(self, *args, **kwargs): return True
+                        def update_after_trade(self, *args, **kwargs): pass
+                    return DummyAI()
+
+            # ==================== NEW METHODS FOR ROUTES INTEGRATION ====================
+
+            def start(self):
+                """Start the virtual engine (for routes integration)"""
+                if not self.is_running:
+                    self.is_running = True
+                    print(f"✅ Virtual Engine started (tick_interval: {self.tick_interval}s)")
+
+                    # Start processing in background thread
+                    import threading
+                    self.thread = threading.Thread(target=self.run, daemon=True)
+                    self.thread.start()
+
+                return self.is_running
+
+            def stop(self):
+                """Stop the virtual engine"""
+                self.is_running = False
+                print("🛑 Virtual Engine stopped")
+                return True
+
+            def is_market_hours(self) -> bool:
+                """Check if current time is within market hours (9:15 to 15:30)"""
+                now = datetime.now()
+
+                # Check weekday (0=Monday, 4=Friday)
+                if now.weekday() >= 5:  # Saturday or Sunday
+                    return False
+
+                # Check time
+                market_start = dt_time(9, 15)
+                market_end = dt_time(15, 30)
+
+                return market_start <= now.time() <= market_end
+
+            # ==================== ORIGINAL ENGINE METHODS ====================
+
+            def fetch_market_data(self):
+                """Fetch current market data (simulated for now)"""
+                # TODO: Integrate with master bot API
+                # For simulation, generate realistic data
+
+                # Base Nifty around 26000-27000
+                base_price = 26150.0
+                # Add small random movement (±50 points)
+                movement = random.uniform(-50, 50)
+
+                self.market_data = {
+                    'nifty_ltp': base_price + movement,
+                    'last_update': datetime.now(),
+                    'iv': random.uniform(12.0, 18.0),  # IV between 12-18%
+                    'noise': random.uniform(0.0008, 0.0015),  # Market noise
+                    'atm_strike': self._calculate_atm_strike(base_price + movement)
+                }
+
+                # Update IV history for AI
+                self.iv_history.append(self.market_data['iv'])
+                if len(self.iv_history) > 50:
+                    self.iv_history = self.iv_history[-50:]
+
+                logger.debug(f"Market: Nifty={self.market_data['nifty_ltp']:.2f}, "
+                            f"IV={self.market_data['iv']:.1f}%, "
+                            f"ATM={self.market_data['atm_strike']}")
+
+            def _calculate_atm_strike(self, nifty_price: float) -> int:
+                """Calculate ATM strike (ends with 50) - SAME AS MASTER BOT"""
+                atm = round(nifty_price / 50) * 50
+                if atm % 100 != 50:
+                    atm = atm + 50 if (atm % 100) < 50 else atm - 50
+                return atm
+
+            def get_active_clients(self) -> list:
+                """Get all clients with active virtual bots"""
+                try:
+                    # Get virtual accounts with status 'active'
+                    accounts = list(self.position_manager.collection.find({
+                        'status': 'active',
+                        'trade_mode': 'virtual'
+                    }))
+
+                    logger.info(f"Found {len(accounts)} active virtual clients")
+                    return accounts
+
+                except Exception as e:
+                    logger.error(f"Error fetching active clients: {e}")
+                    return []
+
+            def process_client(self, client_account: dict):
+                """Process a single client's virtual position"""
+                client_code = client_account.get('client_code', 'UNKNOWN')
+                logger.debug(f"Processing client: {client_code}")
+
+                try:
+                    position_state = client_account.get('position_state', {})
+
+                    # Check if position is open
+                    if position_state.get('position_open', False):
+                        self._process_open_position(client_account)
+                    else:
+                        self._check_for_entry(client_account)
+
+                except Exception as e:
+                    logger.error(f"Error processing client {client_code}: {e}")
+
+            def _calculate_current_mtm(self, client_account: dict) -> float:
+                """Calculate current MTM for client - SIMPLIFIED VERSION"""
+                position_state = client_account.get('position_state', {})
+
+                if not position_state.get('position_open', False):
+                    return 0.0
+
+                # Get entry price
+                entry_nifty = position_state.get('current_nifty_ltp', 0)
+                if entry_nifty == 0:
+                    return 0.0
+
+                # Get current price
+                current_nifty = self.market_data['nifty_ltp']
+
+                # Simplified P&L: 1 point = ₹75 per lot
+                # In real strategy, calculation is more complex
+                points_move = current_nifty - entry_nifty
+
+                # Simplified: For strategy, profit/loss is non-linear
+                # Using simplified approximation
+                selected_units = client_account.get('selected_units', 1)
+                buy_qty = LOT_SIZE * selected_units
+                sell_qty = 2 * LOT_SIZE * selected_units  # As per your code
+
+                # Very simplified MTM calculation
+                # Real calculation would use option premiums
+                mtm = points_move * buy_qty * 0.1  # Simplified factor
+
+                return mtm
+
+            def _process_open_position(self, client_account: dict):
+                """Process client's open position"""
+                client_code = client_account.get('client_code', 'UNKNOWN')
+
+                # Calculate current MTM
+                current_mtm = self._calculate_current_mtm(client_account)
+
+                # Update MTM in database
+                try:
+                    self.position_manager.collection.update_one(
+                        {'client_code': client_code},
+                        {'$set': {
+                            'position_state.current_mtm': current_mtm,
+                            'position_state.current_nifty_ltp': self.market_data['nifty_ltp'],
+                            'position_state.last_mtm_update': datetime.now().isoformat(),
+                            'updated_at': datetime.now()
+                        }}
+                    )
+                except Exception as e:
+                    logger.error(f"Error updating MTM for {client_code}: {e}")
+
+                logger.debug(f"Client {client_code}: MTM = ₹{current_mtm:+,.2f}")
+
+                # Check exit conditions
+                should_exit = self._check_exit_conditions(client_account, current_mtm)
+
+                if should_exit:
+                    self._execute_exit(client_account, current_mtm)
+
+            def _check_exit_conditions(self, client_account: dict, current_mtm: float) -> bool:
+                """
+                Check if position should be exited
+                EXACTLY AS PER MASTER BOT LOGIC
+                """
+                client_code = client_account.get('client_code', 'UNKNOWN')
+                position_state = client_account.get('position_state', {})
+                selected_units = client_account.get('selected_units', 1)
+
+                exit_reasons = []
+
+                # 1. Calculate MAX_LOSS_VALUE (3% of total margin) - AS PER YOUR CODE
+                max_loss_value = MARGIN_PER_LOT * selected_units * (RISK_PERCENT / 100.0)
+
+                # 2. 15-Point Breach - AS PER YOUR CODE LINE ~716
+                short_ce = position_state.get('short_ce_strike', 0)
+                short_pe = position_state.get('short_pe_strike', 0)
+                current_nifty = self.market_data['nifty_ltp']
+
+                if short_ce > 0 and current_nifty >= (short_ce - 15):
+                    exit_reasons.append("15-Point Breach (CE side)")
+
+                if short_pe > 0 and current_nifty <= (short_pe + 15):
+                    exit_reasons.append("15-Point Breach (PE side)")
+
+                # 3. Max Loss in RUPEES (3% of margin) - AS PER YOUR CODE LINE ~721
+                if current_mtm <= -max_loss_value:
+                    exit_reasons.append(f"Max Loss (₹{-current_mtm:,.0f} >= ₹{max_loss_value:,.0f})")
+
+                # 4. Premium Decay - AS PER YOUR CODE LINE ~719
+                combined_premium = position_state.get('entry_combined_premium', 0)
+                if combined_premium < 150:
+                    exit_reasons.append(f"Premium Decay ({combined_premium:.1f} < 150)")
+
+                # 5. Expiry Day Exit - AS PER YOUR CODE LINE ~727-732
+                expiry_str = position_state.get('current_expiry')
+                if expiry_str:
+                    try:
+                        # Parse expiry date
+                        expiry_date = datetime.strptime(expiry_str, "%d%b%y").date()
+                        today = date.today()
+
+                        if today == expiry_date and datetime.now().time() >= dt_time(15, 25):
+                            exit_reasons.append("Expiry Day Exit (15:25)")
+
+                        if today > expiry_date:
+                            exit_reasons.append("Missed Expiry - Forced Exit")
+                    except:
+                        pass
+
+                if exit_reasons:
+                    logger.info(f"Client {client_code}: Exit - {', '.join(exit_reasons)}")
+                    return True
+
+                return False
+
+            def _execute_exit(self, client_account: dict, pnl_amount: float):
+                """Execute virtual exit and update AI"""
+                client_code = client_account.get('client_code', 'UNKNOWN')
+                selected_units = client_account.get('selected_units', 1)
+
+                logger.info(f"Client {client_code}: EXIT with P&L ₹{pnl_amount:+,.2f}")
+
+                try:
+                    # Get current position state
+                    position_state = client_account.get('position_state', {})
+
+                    # Update position in database
+                    update_data = {
+                        'position_state.position_open': False,
+                        'position_state.realized_mtm': position_state.get('realized_mtm', 0) + pnl_amount,
+                        'position_state.current_mtm': 0.0,
+                        'status': 'idle',
+                        'total_pnl': client_account.get('total_pnl', 0) + pnl_amount,
+                        'updated_at': datetime.now()
+                    }
+
+                    # Add to cooling if negative P&L
+                    if pnl_amount < 0:
+                        cooling_until = datetime.now() + timedelta(minutes=30)
+                        update_data['cooling_until'] = cooling_until
+                        logger.info(f"Client {client_code}: 30 min cooling started")
+
+                    self.position_manager.collection.update_one(
+                        {'client_code': client_code},
+                        {'$set': update_data}
+                    )
+
+                    # Update AI with this trade (for shared learning)
+                    trade_details = {
+                        'client_code': client_code,
+                        'symbol': 'VIRTUAL_IRON_CONDOR',
+                        'action': 'EXIT',
+                        'quantity': selected_units * LOT_SIZE,
+                        'entry_price': position_state.get('current_nifty_ltp', 0),
+                        'exit_price': self.market_data['nifty_ltp'],
+                        'pnl': pnl_amount
+                    }
+
+                    self.ai.update_after_trade(pnl_amount, trade_details)
+
+                    logger.info(f"Client {client_code}: Position closed | "
+                               f"Lifetime P&L: ₹{client_account.get('total_pnl', 0) + pnl_amount:+,.2f}")
+
+                except Exception as e:
+                    logger.error(f"Error executing exit for {client_code}: {e}")
+
+            def _check_for_entry(self, client_account: dict):
+                """Check if client should enter a new position"""
+                client_code = client_account.get('client_code', 'UNKNOWN')
+
+                # Check cooling period
+                cooling_until = client_account.get('cooling_until')
+                if cooling_until:
+                    if isinstance(cooling_until, str):
+                        cooling_until = datetime.fromisoformat(cooling_until.replace('Z', '+00:00'))
+
+                    if cooling_until > datetime.now():
+                        minutes_left = (cooling_until - datetime.now()).seconds // 60
+                        logger.debug(f"Client {client_code}: Cooling ({minutes_left} min left)")
+                        return
+
+                # Check AI approval (same as master bot)
+                iv_now = self.market_data['iv']
+                iv_prev = self.iv_history[-2] if len(self.iv_history) >= 2 else iv_now
+                noise = self.market_data['noise']
+
+                # Additional checks from master bot
+                fut = self.market_data['nifty_ltp']
+                atm = self.market_data['atm_strike']
+
+                # Market condition checks (as per master bot)
+                if fut < 15000 or fut > 35000:
+                    logger.debug(f"Client {client_code}: FUT out of range ({fut:.0f})")
+                    return
+
+                if abs(fut - atm) > 15:
+                    logger.debug(f"Client {client_code}: FUT too far from ATM ({(fut - atm):.0f} points)")
+                    return
+
+                # IV spike check (as per AI)
+                if len(self.iv_history) >= 2 and iv_now > self.iv_history[-2] * 1.15:
+                    logger.debug(f"Client {client_code}: IV spike blocked")
+                    return
+
+                # AI final decision
+                if self.ai.allow_entry(iv_now, iv_prev, noise):
+                    self._execute_entry(client_account)
+                else:
+                    logger.debug(f"Client {client_code}: AI blocked entry")
+
+            def _execute_entry(self, client_account: dict):
+                """Execute virtual entry - as per master bot"""
+                client_code = client_account.get('client_code', 'UNKNOWN')
+                selected_units = client_account.get('selected_units', 1)
+
+                current_nifty = self.market_data['nifty_ltp']
+                atm = self.market_data['atm_strike']
+
+                logger.info(f"Client {client_code}: ENTRY | "
+                           f"Nifty: {current_nifty:.2f} | ATM: {atm} | Units: {selected_units}")
+
+                # strikes (as per master bot logic)
+                buy_ce = atm - 50
+                buy_pe = atm + 50
+
+                # Calculate OTM strikes (simplified)
+                min_otm_distance = 150
+                short_ce = atm + 200  # Simplified
+                short_pe = atm - 200  # Simplified
+
+                # Generate realistic premiums
+                buy_ce_premium = random.uniform(120, 180)
+                buy_pe_premium = random.uniform(100, 160)
+                sell_ce_premium = random.uniform(60, 100)
+                sell_pe_premium = random.uniform(50, 90)
+
+                entry_combined = buy_ce_premium + buy_pe_premium
+
+                # Update position in database
+                try:
+                    update_data = {
+                        'position_state.position_open': True,
+                        'position_state.entry_time': datetime.now().isoformat(),
+                        'position_state.current_expiry': self._get_expiry_string(),
+                        'position_state.buy_ce_strike': buy_ce,
+                        'position_state.buy_pe_strike': buy_pe,
+                        'position_state.short_ce_strike': short_ce,
+                        'position_state.short_pe_strike': short_pe,
+                        'position_state.buy_ce_premium': round(buy_ce_premium, 2),
+                        'position_state.buy_pe_premium': round(buy_pe_premium, 2),
+                        'position_state.sell_ce_premium': round(sell_ce_premium, 2),
+                        'position_state.sell_pe_premium': round(sell_pe_premium, 2),
+                        'position_state.entry_combined_premium': round(entry_combined, 2),
+                        'position_state.current_nifty_ltp': current_nifty,
+                        'position_state.current_mtm': 0.0,
+                        'position_state.realized_mtm': client_account.get('position_state', {}).get('realized_mtm', 0),
+                        'position_state.stale_count': 0,
+                        'position_state.last_good_fut': current_nifty,
+                        'position_state.last_good_time': time.time(),
+                        'position_state.last_mtm_update': datetime.now().isoformat(),
+                        'status': 'active',
+                        'updated_at': datetime.now()
+                    }
+
+                    self.position_manager.collection.update_one(
+                        {'client_code': client_code},
+                        {'$set': update_data}
+                    )
+
+                    logger.info(f"Client {client_code}: entered")
+                    logger.info(f"  BUY: {buy_ce}CE @ {buy_ce_premium:.2f} + {buy_pe}PE @ {buy_pe_premium:.2f}")
+                    logger.info(f"  SELL: {short_ce}CE @ {sell_ce_premium:.2f} + {short_pe}PE @ {sell_pe_premium:.2f}")
+                    logger.info(f"  Premium: {entry_combined:.1f}")
+
+                except Exception as e:
+                    logger.error(f"Error executing entry for {client_code}: {e}")
+
+            def _get_expiry_string(self) -> str:
+                """Get expiry string (simplified)"""
+                # TODO: Implement proper expiry logic as in master bot
+                return "25DEC24"
+
+            def process_tick(self):
+                """Process one tick of the engine"""
+                try:
+                    logger.info("=" * 60)
+                    logger.info(f"VIRTUAL ENGINE TICK - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+                    logger.info("=" * 60)
+
+                    # Check market hours
+                    if not self.is_market_hours():
+                        logger.info("Market closed - skipping tick")
+                        return
+
+                    # Fetch market data
+                    self.fetch_market_data()
+
+                    # Get active clients
+                    active_clients = self.get_active_clients()
+
+                    # Process each client
+                    for client in active_clients:
+                        self.process_client(client)
+
+                    logger.info(f"Tick completed - Processed {len(active_clients)} clients")
+
+                except Exception as e:
+                    logger.error(f"Error in process_tick: {e}", exc_info=True)
+
+            def run(self):
+                """Main engine loop"""
+                self.is_running = True
+                logger.info("🚀 Virtual Engine started")
+                logger.info(f"Press Ctrl+C to stop")
+
+                try:
+                    while self.is_running:
+                        start_time = time.time()
+
+                        self.process_tick()
+
+                        # Calculate sleep time to maintain tick interval
+                        processing_time = time.time() - start_time
+                        sleep_time = max(0, self.tick_interval - processing_time)
+
+                        if sleep_time > 0:
+                            time.sleep(sleep_time)
+
+                except KeyboardInterrupt:
+                    logger.info("Virtual Engine stopped by user")
+                except Exception as e:
+                    logger.error(f"Virtual Engine crashed: {e}", exc_info=True)
+                finally:
+                    self.is_running = False
+                    logger.info("Virtual Engine shutdown complete")
+
+        # ==================== ADDITIONAL METHODS FOR FLASK ROUTES ====================
+
+    def get_virtual_engine_instance():
+            """Get or create virtual engine instance (singleton pattern)"""
+            global _virtual_engine_instance
+            if '_virtual_engine_instance' not in globals():
+                _virtual_engine_instance = VirtualEngine(tick_interval=60)
+            return _virtual_engine_instance
+
+    def start_virtual_engine():
+            """Start virtual engine"""
+            engine = get_virtual_engine_instance()
+            return engine.start()
+
+    def stop_virtual_engine():
+            """Stop virtual engine"""
+            engine = get_virtual_engine_instance()
+            return engine.stop()
+
+    def get_engine_status():
+            """Get engine status"""
+            engine = get_virtual_engine_instance()
+            return {
+                'is_running': engine.is_running,
+                'tick_interval': engine.tick_interval,
+                'market_data': engine.market_data
+            }
+
+        # ==================== MAIN FUNCTION ====================
+
+    def main():
+            """Main function to run the engine"""
+            try:
+                engine = VirtualEngine(tick_interval=60)
+                engine.run()
+            except Exception as e:
+                logger.error(f"Failed to start engine: {e}", exc_info=True)
+                return 1
+
+            return 0
+
+    if __name__ == "__main__":
+            sys.exit(main())

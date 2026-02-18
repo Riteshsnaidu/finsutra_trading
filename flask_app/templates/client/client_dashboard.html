@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Dashboard - FINSUTRA</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --virtual-primary: #17a2b8;
+            --virtual-secondary: #20c997;
+            --virtual-light: #f8f9fa;
+            --virtual-dark: #343a40;
+            --virtual-success: #28a745;
+            --virtual-danger: #dc3545;
+            --virtual-warning: #ffc107;
+            --virtual-info: #17a2b8;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            color: #333;
+            transition: background 0.3s;
+        }
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            color: white;
+            height: 100vh;
+            width: 250px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-logo {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white;
+        }
+        .sidebar-menu {
+            padding: 1rem 0;
+        }
+        .nav-item {
+            margin: 0.25rem 0;
+        }
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 0.75rem 1.5rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-left: 3px solid var(--virtual-primary);
+        }
+        .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+        .sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+        }
+        /* Desktop Dark Mode Toggle in Header */
+        .desktop-dark-mode-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            margin-left: 1rem;
+            border: none;
+        }
+        .desktop-dark-mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .desktop-dark-mode-toggle span {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+        /* ===== HEADER ===== */
+        .virtual-header {
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            color: white;
+            padding: 1.5rem 0;
+            border-radius: 0 0 20px 20px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .welcome-text h1 {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: clamp(1.5rem, 4vw, 2rem);
+        }
+        .client-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+        /* ===== AI BOT STATUS BAR ===== */
+        .ai-status-bar {
+            background: linear-gradient(90deg, #6f42c1, #6610f2);
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+        .ai-status-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .ai-text h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-size: clamp(1rem, 3vw, 1.25rem);
+        }
+        .market-status {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        /* ===== P&L CARDS ===== */
+        .pnl-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .pnl-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .pnl-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        .pnl-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .virtual-icon {
+            background: rgba(23, 162, 184, 0.1);
+            color: var(--virtual-primary);
+        }
+        .real-icon {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--virtual-success);
+        }
+        .pnl-amount {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+        .pnl-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        /* ===== TRADING CARDS ===== */
+        .trading-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        .trading-card {
+            background: white;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .trading-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        .card-header-virtual {
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            color: white;
+            padding: 1.5rem;
+        }
+        .card-header-real {
+            background: linear-gradient(90deg, #6c757d, #495057);
+            color: white;
+            padding: 1.5rem;
+        }
+        .card-header-quick {
+            background: linear-gradient(90deg, #9c27b0, #673ab7);
+            color: white;
+            padding: 1.5rem;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+        .features-list {
+            list-style: none;
+            padding: 0;
+        }
+        .features-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        .features-list li:last-child {
+            border-bottom: none;
+        }
+        .features-list i {
+            width: 20px;
+            margin-right: 10px;
+        }
+        .btn-virtual {
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        .btn-virtual:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.3);
+        }
+        .btn-real {
+            background: linear-gradient(90deg, #495057, #343a40);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        .btn-real:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(73, 80, 87, 0.3);
+        }
+        /* P&L Refresh Button */
+        .refresh-btn {
+            background: transparent;
+            border: none;
+            color: #17a2b8;
+            cursor: pointer;
+            padding: 0.25rem;
+            margin-left: 0.5rem;
+            transition: all 0.3s;
+        }
+        .refresh-btn:hover {
+            transform: rotate(180deg);
+            color: #138496;
+        }
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+        }
+        /* Overlay for mobile menu */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        /* ===== MOBILE BOTTOM MENU ===== */
+        .mobile-bottom-menu {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(45, 55, 72, 0.95);
+            z-index: 1000;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+        }
+        .mobile-bottom-menu.active {
+            display: flex;
+        }
+        .mobile-menu-item {
+            flex: 1;
+            text-align: center;
+            padding: 0.85rem 0.25rem;
+            color: rgba(255, 255, 255, 0.85);
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .mobile-menu-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            transition: width 0.3s ease;
+        }
+        .mobile-menu-item:hover,
+        .mobile-menu-item.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .mobile-menu-item.active::before {
+            width: 80%;
+        }
+        .mobile-menu-item i {
+            font-size: 1.3rem;
+            margin-bottom: 0.35rem;
+            transition: transform 0.3s ease;
+        }
+        .mobile-menu-item:hover i {
+            transform: translateY(-2px);
+        }
+        .mobile-menu-item span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        /* Dark Mode item in mobile menu */
+        .mobile-menu-item.dark-mode-item {
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .mobile-menu-item.dark-mode-item.active {
+            color: #ffd700;
+        }
+        .mobile-menu-item.dark-mode-item.active::before {
+            background: #ffd700;
+        }
+        /* Logout item in mobile menu */
+        .mobile-menu-item.logout-item {
+            color: #ff6b6b;
+            background: rgba(220, 53, 69, 0.1);
+        }
+        .mobile-menu-item.logout-item:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #ff8787;
+        }
+        .mobile-menu-item.logout-item::before {
+            background: #dc3545;
+        }
+        /* ===== DARK MODE ===== */
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            color: #e2e8f0;
+        }
+        body.dark-mode .pnl-card,
+        body.dark-mode .trading-card {
+            background: #2d3748;
+            color: #e2e8f0;
+            border-color: #4a5568;
+        }
+        body.dark-mode .features-list li {
+            border-color: #4a5568;
+        }
+        body.dark-mode .mobile-bottom-menu {
+            background: rgba(26, 32, 44, 0.95);
+            border-top-color: rgba(255, 255, 255, 0.1);
+        }
+        body.dark-mode .desktop-dark-mode-toggle {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        body.dark-mode .text-muted {
+            color: #a0aec0 !important;
+        }
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-bottom: 80px !important;
+            }
+            .mobile-menu-btn {
+                display: block;
+            }
+            .mobile-bottom-menu {
+                display: flex;
+            }
+            /* Hide desktop dark mode toggle on mobile */
+            .desktop-dark-mode-toggle {
+                display: none !important;
+            }
+            .sidebar-header {
+                padding: 1rem;
+            }
+            .sidebar-overlay.active {
+                display: block;
+            }
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .header-left {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+                margin-bottom: 1rem;
+            }
+            .welcome-text h1 {
+                font-size: 1.5rem;
+            }
+            .ai-status-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+            .ai-text h4 {
+                font-size: 1.1rem;
+            }
+            .d-flex.align-items-center {
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 1rem;
+            }
+            .client-badge {
+                text-align: center;
+            }
+            /* Hide sidebar footer on mobile */
+            .sidebar-footer {
+                display: none;
+            }
+        }
+        @media (max-width: 768px) {
+            .pnl-grid, .trading-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            .pnl-card, .trading-card {
+                padding: 1rem;
+            }
+            .virtual-header {
+                padding: 1rem 0;
+                border-radius: 0 0 15px 15px;
+                margin-bottom: 1.5rem;
+            }
+            .ai-status-bar {
+                margin-bottom: 1.5rem;
+                padding: 0.75rem;
+            }
+            .main-content {
+                padding: 1rem 0.75rem;
+            }
+            .mobile-menu-item {
+                padding: 0.7rem 0.2rem;
+            }
+            .mobile-menu-item i {
+                font-size: 1.2rem;
+            }
+            .mobile-menu-item span {
+                font-size: 0.7rem;
+            }
+        }
+        @media (max-width: 576px) {
+            .sidebar {
+                width: 280px;
+            }
+            .client-badge {
+                font-size: 0.9rem;
+                padding: 0.4rem 0.8rem;
+            }
+            .market-status {
+                font-size: 0.9rem;
+                padding: 0.4rem 0.8rem;
+            }
+            .btn-virtual, .btn-real {
+                padding: 0.6rem 1rem;
+                font-size: 0.9rem;
+            }
+            .mobile-menu-item span {
+                font-size: 0.65rem;
+            }
+            .mobile-menu-item i {
+                font-size: 1.1rem;
+            }
+        }
+        @media (max-width: 400px) {
+            .mobile-menu-item span {
+                font-size: 0.6rem;
+            }
+            .mobile-menu-item i {
+                font-size: 1rem;
+                margin-bottom: 0.25rem;
+            }
+            .mobile-menu-item {
+                padding: 0.6rem 0.15rem;
+            }
+        }
+        @media (min-width: 993px) {
+            .mobile-bottom-menu {
+                display: none !important;
+            }
+            /* Show sidebar footer on desktop */
+            .sidebar-footer {
+                display: block;
+            }
+            /* Show desktop dark mode toggle */
+            .desktop-dark-mode-toggle {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i class="fas fa-chart-line me-2"></i>FINSUTRA
+            </div>
+            <button class="mobile-menu-btn" id="closeSidebar">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-menu">
+    <div class="nav-item">
+        <a href="/client/dashboard" class="nav-link active">
+            <i class="fas fa-home"></i> Dashboard
+        </a>
+    </div>
+    <div class="nav-item">
+        <a href="/client/profile" class="nav-link">
+            <i class="fas fa-user"></i> Profile
+        </a>
+    </div>
+    <div class="nav-item">
+        <a href="/client/ri" class="nav-link">
+            <i class="fas fa-chart-pie"></i> Risk Profile
+        </a>
+    </div>
+    <div class="nav-item">
+        <a href="/client/broker-setup" class="nav-link">
+            <i class="fas fa-cogs"></i> Broker Setup
+        </a>
+    </div>
+    <div class="nav-item">
+        <a href="/client/settings" class="nav-link">
+            <i class="fas fa-sliders-h"></i> Settings
+        </a>
+    </div>
+    <div class="nav-item">
+        <a href="/client-data/client/{{ client_code }}" class="nav-link">
+            <i class="fas fa-database"></i> My Data
+        </a>
+    </div>
+</div>
+        <div class="sidebar-footer">
+            <button class="btn w-100" style="background-color: #6f42c1; color: white;" onclick="logoutConfirm()">
+                <i class="fas fa-sign-out-alt me-2"></i> Logout
+            </button>
+        </div>
+    </div>
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <!-- Header -->
+        <div class="virtual-header">
+            <div class="container">
+                <div class="header-content">
+                    <div class="header-left">
+                        <button class="mobile-menu-btn" id="openSidebar">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div class="welcome-text">
+                            <h1>Welcome back, {{ name }}! 👋</h1>
+                            <p>Professional Trading Dashboard</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="client-badge me-3">
+                            <i class="fas fa-user-circle me-2"></i>{{ client_code }}
+                        </div>
+                        <!-- Desktop Dark Mode Toggle -->
+                        <button class="desktop-dark-mode-toggle" id="desktopDarkModeToggle">
+                            <span>
+                                <i class="fas fa-moon me-2"></i> Dark Mode
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <!-- AI Bot Status -->
+            <div class="ai-status-bar">
+                <div class="ai-status-content">
+                    <div class="ai-text">
+                        <h4><i class="fas fa-robot me-2"></i>🤖 AI Trading Bot Status</h4>
+                        <p class="mb-0" id="aiStatusMessage">Checking bot status...</p>
+                    </div>
+                    <div class="market-status" id="marketStatus">
+                        <i class="fas fa-clock me-2"></i>Checking market...
+                    </div>
+                </div>
+            </div>
+            <!-- P&L Cards -->
+            <div class="pnl-grid">
+                <!-- Virtual P&L -->
+                <div class="pnl-card">
+                    <div class="pnl-icon virtual-icon">
+                        <i class="fas fa-desktop"></i>
+                    </div>
+                    <h5 class="mb-3">Virtual Trading P&L
+                        <button class="refresh-btn" onclick="refreshVirtualPnl()" title="Refresh P&L">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </h5>
+                    <div class="pnl-amount text-success" id="virtualPnl">
+                        ₹0
+                    </div>
+                    <div class="pnl-label">Today's virtual profit/loss</div>
+                    <small class="text-muted" id="virtualPnlStatus">No active positions</small>
+                    <div class="mt-3">
+                        <a href="/client/virtual_dashboard" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-external-link-alt me-1"></i> View Virtual Dashboard
+                        </a>
+                    </div>
+                </div>
+                <!-- Real P&L -->
+                <div class="pnl-card">
+                    <div class="pnl-icon real-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h5 class="mb-3">Real Trading P&L</h5>
+                    <div class="pnl-amount" id="realPnl">
+                        ₹{{ real_pnl if real_pnl else "0" }}
+                    </div>
+                    <div class="pnl-label">Actual trading profit/loss</div>
+                    <small class="text-muted" id="realPnlStatus">Real account P&L</small>
+                    <div class="mt-3">
+                        <a href="/client/broker-setup" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-cog me-1"></i> Setup Live Trading
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Trading Options -->
+            <div class="trading-grid">
+                <!-- Virtual Trading Card -->
+                <div class="trading-card">
+                    <div class="card-header-virtual">
+                        <h4 class="mb-0"><i class="fas fa-vr-cardboard me-2"></i>Virtual Trading</h4>
+                        <p class="mb-0">Practice with virtual money</p>
+                    </div>
+                    <div class="card-body">
+                        <ul class="features-list">
+                            <li><i class="fas fa-check text-success"></i> ₹10,00,000 virtual balance</li>
+                            <li><i class="fas fa-check text-success"></i> AI bot auto-trading</li>
+                            <li><i class="fas fa-check text-success"></i> No real money risk</li>
+                            <li><i class="fas fa-check text-success"></i> Perfect for beginners</li>
+                            <li><i class="fas fa-check text-success"></i> View positions in Virtual Dashboard</li>
+                        </ul>
+                        {% if virtual_trading_started %}
+                        <a href="/client/virtual-unit-selection" class="btn btn-virtual">
+                            <i class="fas fa-external-link-alt me-2"></i>Start Virtual Trading
+                        </a>
+                        {% else %}
+                        <a href="/client/virtual_unit_selection" class="btn btn-virtual">
+                            <i class="fas fa-play me-2"></i>Start Virtual Trading
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Live Trading Card -->
+                <div class="trading-card">
+                    <div class="card-header-real">
+                        <h4 class="mb-0"><i class="fas fa-bolt me-2"></i>Live Trading</h4>
+                        <p class="mb-0">Real money trading</p>
+                    </div>
+                    <div class="card-body">
+                        <ul class="features-list">
+                            <li><i class="fas fa-bolt text-warning"></i> Connect real broker</li>
+                            <li><i class="fas fa-bolt text-warning"></i> Actual profit/loss</li>
+                            <li><i class="fas fa-bolt text-warning"></i> Advanced orders</li>
+                            <li><i class="fas fa-bolt text-warning"></i> Professional tools</li>
+                            <li><i class="fas fa-bolt text-warning"></i> Risk management required</li>
+                        </ul>
+                        <a href="/client/broker-setup" class="btn btn-real">
+                            <i class="fas fa-cog me-2"></i>Setup Live Trading
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Bottom Menu (5 items) -->
+            <div class="mobile-bottom-menu" id="mobileBottomMenu">
+                <a href="/client/dashboard" class="mobile-menu-item active">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/client/broker-setup" class="mobile-menu-item">
+                    <i class="fas fa-bolt"></i>
+                    <span>Real Dashboard</span>
+                </a>
+                <a href="/client/virtual_dashboard" class="mobile-menu-item">
+                    <i class="fas fa-desktop"></i>
+                    <span>Virtual Dashboard</span>
+                </a>
+                <a href="javascript:void(0);" class="mobile-menu-item dark-mode-item" id="mobileDarkModeToggle">
+                    <i class="fas fa-moon"></i>
+                    <span>Dark Mode</span>
+                </a>
+                <a href="javascript:void(0);" class="mobile-menu-item logout-item" onclick="logoutConfirm()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const clientCode = "{{ client_code }}";
+       
+        // Mobile Menu Toggle
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const openSidebarBtn = document.getElementById('openSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        function openSidebar() {
+            sidebar.classList.add('open');
+            sidebarOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        openSidebarBtn.addEventListener('click', openSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+        // Close sidebar when clicking on a link (mobile)
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 992) {
+                    closeSidebar();
+                }
+            });
+        });
+        // Check if market is open
+        function checkMarketOpen() {
+            const now = new Date();
+            const day = now.getDay(); // 0 = Sunday, 6 = Saturday
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+           
+            // Check if it's a weekend
+            if (day === 0 || day === 6) {
+                return false;
+            }
+           
+            // Check market hours (Monday to Friday, 9:00 AM to 3:30 PM)
+            if ((hours > 9 || (hours === 9 && minutes >= 0)) && (hours < 15 || (hours === 15 && minutes <= 30))) {
+                return true;
+            }
+           
+            return false;
+        }
+        function updateMarketStatus() {
+            const isMarketOpen = checkMarketOpen();
+            const marketStatus = document.getElementById('marketStatus');
+           
+           
+            if (isMarketOpen) {
+                marketStatus.innerHTML = '<i class="fas fa-check-circle me-2"></i>Market Open';
+                marketStatus.className = 'market-status';
+                marketStatusBadge.textContent = 'Open';
+                marketStatusBadge.className = 'badge bg-success';
+            } else {
+                marketStatus.innerHTML = '<i class="fas fa-times-circle me-2"></i>Market Closed';
+                marketStatus.className = 'market-status';
+                marketStatusBadge.textContent = 'Closed';
+                marketStatusBadge.className = 'badge bg-danger';
+            }
+        }
+        // Get bot status from local storage
+        function getBotStatus() {
+            const status = localStorage.getItem(`bot_status_${clientCode}`);
+           
+            if (status === 'running') {
+                return true;
+            } else if (status === 'stopped') {
+                return false;
+            } else {
+                // Default - stopped
+                return false;
+            }
+        }
+        // Update bot status display
+        function updateBotStatus() {
+            const botRunning = getBotStatus();
+            const aiStatusMessage = document.getElementById('aiStatusMessage');
+           
+            const isMarketOpen = checkMarketOpen();
+           
+            if (botRunning) {
+                if (isMarketOpen) {
+                    aiStatusMessage.textContent = '🤖 Bot running - Checking entry conditions...';
+                    botStatusBadge.textContent = 'Running';
+                    botStatusBadge.className = 'badge bg-success';
+                } else {
+                    aiStatusMessage.textContent = '🤖 Bot active but market is closed';
+                    botStatusBadge.textContent = 'Waiting';
+                    botStatusBadge.className = 'badge bg-warning';
+                }
+            } else {
+                aiStatusMessage.textContent = 'Bot is stopped. Start bot to begin virtual trading.';
+                botStatusBadge.textContent = 'Stopped';
+                botStatusBadge.className = 'badge bg-secondary';
+            }
+        }
+        // Fetch CURRENT P&L (only MTM, not realized)
+        function fetchVirtualPnl() {
+            fetch(`/client/api/${clientCode}/get-position-state`)
+                .then(res => {
+                    if (!res.ok) {
+                        throw new Error(`Failed to fetch position state: ${res.status}`);
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    const virtualPnl = document.getElementById('virtualPnl');
+                    const virtualPnlStatus = document.getElementById('virtualPnlStatus');
+
+                    console.log("Position state data:", data); // For debugging
+
+                    // Get current_mtm from position state
+                    let currentPnl = data.current_mtm || 0;
+                    let positionOpen = data.position_open || false;
+
+                    // Format the amount
+                    const formattedAmount = Math.abs(currentPnl).toLocaleString('en-IN', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    });
+
+                    // Update display based on value
+                    if (positionOpen) {
+                        if (currentPnl > 0) {
+                            virtualPnl.textContent = `+₹${formattedAmount}`;
+                            virtualPnl.className = 'pnl-amount text-success';
+
+                            // Add expiry info if available
+                            const expiry = data.current_expiry || '';
+                            virtualPnlStatus.textContent = expiry ? 
+                                `Active position (Profit) | Expiry: ${expiry}` : 
+                                'Active position | In profit';
+                            virtualPnlStatus.className = 'text-success';
+                        }
+                        else if (currentPnl < 0) {
+                            virtualPnl.textContent = `-₹${formattedAmount}`;
+                            virtualPnl.className = 'pnl-amount text-danger';
+
+                            const expiry = data.current_expiry || '';
+                            virtualPnlStatus.textContent = expiry ? 
+                                `Active position (Loss) | Expiry: ${expiry}` : 
+                                'Active position | In loss';
+                            virtualPnlStatus.className = 'text-danger';
+                        }
+                        else {
+                            virtualPnl.textContent = '₹0';
+                            virtualPnl.className = 'pnl-amount text-warning';
+
+                            const expiry = data.current_expiry || '';
+                            virtualPnlStatus.textContent = expiry ? 
+                                `Active position | Expiry: ${expiry}` : 
+                                'Active position | Flat';
+                            virtualPnlStatus.className = 'text-warning';
+                        }
+                    }
+                    else {
+                        // No open position
+                        virtualPnl.textContent = '₹0';
+                        virtualPnl.className = 'pnl-amount text-secondary';
+                        virtualPnlStatus.textContent = 'No active positions';
+                        virtualPnlStatus.className = 'text-muted';
+                    }
+
+                    return data; // Return data for chaining if needed
+                })
+                .catch(err => {
+                    console.error('Error fetching position state:', err);
+
+                    const virtualPnl = document.getElementById('virtualPnl');
+                    const virtualPnlStatus = document.getElementById('virtualPnlStatus');
+
+                    virtualPnl.textContent = '₹0';
+                    virtualPnl.className = 'pnl-amount text-warning';
+                    virtualPnlStatus.textContent = 'Unable to load position data';
+                    virtualPnlStatus.className = 'text-danger';
+
+                    // Show error toast if needed
+                    if (typeof showToast === 'function') {
+                        showToast('Error', 'Failed to load position data', 'error');
+                    }
+                });
+        }
+
+        // Enhanced refresh function
+        function refreshVirtualPnl() {
+            const refreshBtn = document.querySelector('.refresh-btn');
+            const icon = refreshBtn ? refreshBtn.querySelector('i') : null;
+
+            // Add spinning animation
+            if (icon) {
+                icon.classList.add('fa-spin');
+            }
+
+            // Show loading state
+            const virtualPnl = document.getElementById('virtualPnl');
+            const virtualPnlStatus = document.getElementById('virtualPnlStatus');
+
+            if (virtualPnl) virtualPnl.textContent = 'Loading...';
+            if (virtualPnlStatus) virtualPnlStatus.textContent = 'Refreshing...';
+
+            fetchVirtualPnl().finally(() => {
+                // Remove spinning animation
+                if (icon) {
+                    setTimeout(() => {
+                        icon.classList.remove('fa-spin');
+                    }, 500);
+                }
+
+                // Show success toast if function exists
+                if (typeof showToast === 'function') {
+                    setTimeout(() => {
+                        showToast('Refreshed', 'Position data updated', 'success');
+                    }, 300);
+                }
+            });
+        }
+
+        // Auto-refresh P&L every 30 seconds if bot is active
+        function startPnlAutoRefresh() {
+            // Check every 30 seconds
+            setInterval(() => {
+                const botStatus = getBotStatus(); // Make sure this function exists
+                if (botStatus) {
+                    console.log('Auto-refreshing P&L...');
+                    fetchVirtualPnl();
+                }
+            }, 30000);
+        }
+
+        // Call this on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initial fetch
+            fetchVirtualPnl();
+
+            // Start auto-refresh
+            startPnlAutoRefresh();
+
+            // Update every minute (for market status, etc.)
+            setInterval(() => {
+                fetchVirtualPnl();
+            }, 60000);
+        });
+        // Refresh virtual P&L
+        function refreshVirtualPnl() {
+            const icon = document.querySelector('.refresh-btn i');
+            icon.classList.add('fa-spin');
+            fetchVirtualPnl();
+            setTimeout(() => icon.classList.remove('fa-spin'), 800);
+        }
+        // Dark Mode Toggle Function
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            // Update desktop dark mode toggle
+            const desktopIcon = document.getElementById('desktopDarkModeToggle').querySelector('i');
+            const desktopSpan = document.getElementById('desktopDarkModeToggle').querySelector('span');
+            // Update mobile dark mode toggle
+            const mobileIcon = document.getElementById('mobileDarkModeToggle').querySelector('i');
+            const mobileSpan = document.getElementById('mobileDarkModeToggle').querySelector('span');
+            if (document.body.classList.contains('dark-mode')) {
+                // Desktop
+                desktopIcon.className = 'fas fa-sun me-2';
+                desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+                // Mobile
+                mobileIcon.className = 'fas fa-sun';
+                mobileSpan.textContent = 'Light Mode';
+                mobileDarkModeToggle.classList.add('active');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                // Desktop
+                desktopIcon.className = 'fas fa-moon me-2';
+                desktopSpan.innerHTML = '<i class="fas fa-moon me-2"></i>Dark Mode';
+                // Mobile
+                mobileIcon.className = 'fas fa-moon';
+                mobileSpan.textContent = 'Dark Mode';
+                mobileDarkModeToggle.classList.remove('active');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        // Desktop Dark Mode Toggle
+        const desktopDarkModeToggle = document.getElementById('desktopDarkModeToggle');
+        desktopDarkModeToggle.addEventListener('click', toggleDarkMode);
+        // Mobile Dark Mode Toggle
+        const mobileDarkModeToggle = document.getElementById('mobileDarkModeToggle');
+        mobileDarkModeToggle.addEventListener('click', toggleDarkMode);
+        // Mobile bottom menu active state (except dark mode and logout)
+        document.querySelectorAll('.mobile-menu-item:not(.dark-mode-item):not(.logout-item)').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.mobile-menu-item:not(.dark-mode-item):not(.logout-item)').forEach(i => {
+                    i.classList.remove('active');
+                });
+                this.classList.add('active');
+                // Navigate to the link
+                const href = this.getAttribute('href');
+                if (href) {
+                    window.location.href = href;
+                }
+            });
+        });
+        // Update current active menu item based on URL
+        function updateActiveMobileMenuItem() {
+            const currentPath = window.location.pathname;
+            const menuItems = document.querySelectorAll('.mobile-menu-item:not(.dark-mode-item):not(.logout-item)');
+            menuItems.forEach(item => {
+                const itemHref = item.getAttribute('href');
+                if (itemHref && currentPath.includes(itemHref.replace('/client/', ''))) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+        // Logout function
+        function logoutConfirm() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '/auth/logout';
+            }
+        }
+        // Add ripple effect to mobile menu items
+        document.querySelectorAll('.mobile-menu-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                // Create ripple element
+                const ripple = document.createElement('span');
+                const rect = this.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                ripple.style.cssText = `
+                    position: absolute;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.3);
+                    transform: scale(0);
+                    animation: ripple-animation 0.6s linear;
+                    width: ${size}px;
+                    height: ${size}px;
+                    top: ${y}px;
+                    left: ${x}px;
+                    pointer-events: none;
+                `;
+                this.appendChild(ripple);
+                // Remove ripple after animation
+                setTimeout(() => {
+                    ripple.remove();
+                }, 600);
+            });
+        });
+        // Add ripple animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes ripple-animation {
+                to {
+                    transform: scale(4);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateMarketStatus();
+            updateBotStatus();
+            updateActiveMobileMenuItem();
+           
+            // Fetch virtual P&L on page load
+            fetchVirtualPnl();
+            // Update every minute
+            setInterval(() => {
+                updateMarketStatus();
+                updateBotStatus();
+            }, 60000);
+            // Update P&L every 30 seconds if bot is running
+            setInterval(() => {
+                if (getBotStatus()) {
+                    fetchVirtualPnl();
+                }
+            }, 30000);
+            // Set initial theme from localStorage or system preference
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                // Update desktop
+                const desktopIcon = document.getElementById('desktopDarkModeToggle').querySelector('i');
+                const desktopSpan = document.getElementById('desktopDarkModeToggle').querySelector('span');
+                desktopIcon.className = 'fas fa-sun me-2';
+                desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+                // Update mobile
+                const mobileIcon = document.getElementById('mobileDarkModeToggle').querySelector('i');
+                const mobileSpan = document.getElementById('mobileDarkModeToggle').querySelector('span');
+                mobileIcon.className = 'fas fa-sun';
+                mobileSpan.textContent = 'Light Mode';
+                mobileDarkModeToggle.classList.add('active');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark-mode');
+                // Update desktop
+                const desktopIcon = document.getElementById('desktopDarkModeToggle').querySelector('i');
+                const desktopSpan = document.getElementById('desktopDarkModeToggle').querySelector('span');
+                desktopIcon.className = 'fas fa-moon me-2';
+                desktopSpan.innerHTML = '<i class="fas fa-moon me-2"></i>Dark Mode';
+                // Update mobile
+                const mobileIcon = document.getElementById('mobileDarkModeToggle').querySelector('i');
+                const mobileSpan = document.getElementById('mobileDarkModeToggle').querySelector('span');
+                mobileIcon.className = 'fas fa-moon';
+                mobileSpan.textContent = 'Dark Mode';
+                mobileDarkModeToggle.classList.remove('active');
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark-mode');
+                // Update desktop
+                const desktopIcon = document.getElementById('desktopDarkModeToggle').querySelector('i');
+                const desktopSpan = document.getElementById('desktopDarkModeToggle').querySelector('span');
+                desktopIcon.className = 'fas fa-sun me-2';
+                desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+                // Update mobile
+                const mobileIcon = document.getElementById('mobileDarkModeToggle').querySelector('i');
+                const mobileSpan = document.getElementById('mobileDarkModeToggle').querySelector('span');
+                mobileIcon.className = 'fas fa-sun';
+                mobileSpan.textContent = 'Light Mode';
+                mobileDarkModeToggle.classList.add('active');
+            }
+            // Adjust sidebar on window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 992) {
+                    closeSidebar();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

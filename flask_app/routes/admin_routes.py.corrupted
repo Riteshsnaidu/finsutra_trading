@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Client Details - {{ client.name }}</title>
+    <style>
+        body { font-family: Arial; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { background: #4f6cf0; color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-number { font-size: 24px; font-weight: bold; color: #4f6cf0; }
+        .stat-label { color: #666; font-size: 14px; }
+        .stat-sub { color: #888; font-size: 12px; margin-top: 5px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; }
+        .tab-container { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; cursor: pointer; border: 1px solid transparent; background: #f8f9fa; }
+        .tab.active { border: 1px solid #ddd; border-bottom: 2px solid #4f6cf0; background: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .btn { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; margin: 2px; }
+        .btn-primary { background: #4f6cf0; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .form-group { margin-bottom: 15px; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; }
+        .status-active { color: green; }
+        .status-inactive { color: red; }
+        .profit { color: green; }
+        .loss { color: red; }
+        .compliance-badge { background: #28a745; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px; }
+        .sebi-section { border-left: 5px solid #28a745; padding-left: 15px; background: #f8fff9; }
+        .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 15px 0; }
+        .category-item { background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #4f6cf0; }
+        .flash-message { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .flash-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flash-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .folder-structure { background: #f8f9fa; padding: 15px; border-radius: 8px; font-family: monospace; max-height: 300px; overflow-y: auto; }
+        .folder-item { padding: 3px 0; }
+        .folder-icon { color: #4f6cf0; }
+        .file-icon { color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category if category != 'message' else 'info' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <!-- Header -->
+        <div class="header">
+            <h1>Client Details - {{ client.name }} - {{ client.client_code }}</h1>
+            <p>Email: {{ client.email }} | Phone: {{ client.phone or 'N/A' }} | PAN: {{ client.pan_number or 'N/A' }}</p>
+            <p>Member Since: {{ client.created_at[:10] }} | Expiry: {{ client.expiry }} |
+               Status: <span class="{% if client.active == 1 %}status-active{% else %}status-inactive{% endif %}">
+               {{ 'Active' if client.active == 1 else 'Inactive' }}</span></p>
+            <p>
+                <a href="/admin/dashboard" class="btn" style="background: #6c757d; color: white;">Dashboard</a>
+                <a href="/admin/edit-client/{{ client.id }}" class="btn btn-primary">Edit Client</a>
+                <a href="/admin/compliance" class="btn btn-success">Compliance Dashboard</a>
+            </p>
+        </div>
+        <!-- Quick Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.total_advisories }}</div>
+                <div class="stat-label">Advisories</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.total_trades }}</div>
+                <div class="stat-label">Total Trades</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.open_trades }} / {{ stats.closed_trades }}</div>
+                <div class="stat-label">Open / Closed Trades</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">₹{{ "%.2f"|format(stats.total_fees) }}</div>
+                <div class="stat-label">Total Fees</div>
+            </div>
+        </div>
+        <!-- Tabs -->
+        <div class="tab-container">
+            <div class="tab active" onclick="showTab('overview')">Overview</div>
+            <div class="tab" onclick="showTab('sebi-compliance')">SEBI Compliance</div>
+            <div class="tab" onclick="showTab('advisories')">Advisories</div>
+            <div class="tab" onclick="showTab('trades')">Trades</div>
+            <div class="tab" onclick="showTab('payments')">Payments</div>
+            <div class="tab" onclick="showTab('documents')">Documents</div>
+            <div class="tab" onclick="showTab('communications')">Communications</div>
+        </div>
+        <!-- ==================== OVERVIEW TAB ==================== -->
+        <div id="overview" class="tab-content active card">
+            <h2>Portfolio Overview</h2>
+            {% if portfolio %}
+            <table>
+                <tr>
+                    <th>Total Investment</th>
+                    <th>Current Value</th>
+                    <th>Total P&L</th>
+                    <th>P&L %</th>
+                    <th>Win Rate</th>
+                </tr>
+                <tr>
+                    <td>₹{{ "%.2f"|format(portfolio.total_investment or 0) }}</td>
+                    <td>₹{{ "%.2f"|format(portfolio.current_value or 0) }}</td>
+                    <td class="{% if (portfolio.total_pnl or 0) >= 0 %}profit{% else %}loss{% endif %}">
+                        ₹{{ "%.2f"|format(portfolio.total_pnl or 0) }}
+                    </td>
+                    <td class="{% if (portfolio.pnl_percentage or 0) >= 0 %}profit{% else %}loss{% endif %}">
+                        {{ "%.2f"|format(portfolio.pnl_percentage or 0) }}%
+                    </td>
+                    <td>{{ "%.1f"|format(portfolio.win_rate or 0) }}%</td>
+                </tr>
+            </table>
+            {% else %}
+            <p>No portfolio data available.</p>
+            {% endif %}
+            <h3 style="margin-top: 30px;">Quick Actions</h3>
+            <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="showForm('advisory')">Add Advisory</button>
+                <button class="btn btn-success" onclick="showForm('trade')">Add Trade</button>
+                <button class="btn btn-info" onclick="showForm('payment')">Add Payment</button>
+                <button class="btn" style="background: #6c757d; color: white;" onclick="showForm('communication')">Log Call</button>
+                <!-- Compliance Actions -->
+                <a href="/admin/client/{{ client.client_code }}/data-folder" class="btn btn-warning">
+                    Data Folder
+                </a>
+                <a href="/admin/client/{{ client.client_code }}/export-all" class="btn" style="background: #20c997; color: white;">
+                    Export Data
+                </a>
+            </div>
+        </div>
+
+        <!-- ==================== SEBI COMPLIANCE TAB ==================== -->
+        <div id="sebi-compliance" class="tab-content card">
+            <h2>SEBI Compliance & Data Management</h2>
+
+            <!-- Add this section to client_detail.html -->
+            <div class="compliance-section">
+                <h3>SEBI Compliance & Data Retention</h3>
+
+                <div class="compliance-status">
+                    <p><strong>Retention Period:</strong> 5 Years Minimum</p>
+                    <p><strong>Current Status:</strong>
+                        <span class="badge bg-success">COMPLIANT</span>
+                    </p>
+
+                    <button class="btn btn-info btn-sm"
+                            onclick="archiveClientData('{{ client.client_code }}')">
+                        Archive All Data
+                    </button>
+
+                    <button class="btn btn-warning btn-sm"
+                            onclick="generateComplianceReport('{{ client.client_code }}')">
+                        Generate Compliance Report
+                    </button>
+                </div>
+
+                <div class="retention-details mt-3">
+                    <h5>Data Retention Details:</h5>
+                    <ul>
+                        <li>Trade Records: Maintained since {{ oldest_trade_date }}</li>
+                        <li>Advisory Records: Maintained since {{ oldest_advisory_date }}</li>
+                        <li>Payment Records: Maintained since {{ oldest_payment_date }}</li>
+                        <li>Expiry Date: {{ expiry_date }} ({{ days_remaining }} days remaining)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Status Summary -->
+            <div class="sebi-section" style="padding: 20px; margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="color: #28a745; margin: 0;">Compliance Status</h3>
+                    {% if compliance_data.sebi_compliant %}
+                        <span class="compliance-badge">SEBI COMPLIANT</span>
+                    {% else %}
+                        <span class="compliance-badge" style="background: #ffc107;">COMPLIANCE PENDING</span>
+                    {% endif %}
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">
+                            {% if compliance_data.has_folder %}Yes{% else %}No{% endif %}
+                        </div>
+                        <div class="stat-label">Data Folder</div>
+                        <div class="stat-sub">
+                            {% if compliance_data.has_folder %}
+                                Created
+                            {% else %}
+                                <a href="/admin/compliance/create-all-folders" style="color: #dc3545; text-decoration: none;">
+                                    Create Now
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ "%.1f"|format(compliance_data.retention_years) }}/5</div>
+                        <div class="stat-label">Retention Years</div>
+                        <div class="stat-sub">SEBI Requirement</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ compliance_data.folder_size }} MB</div>
+                        <div class="stat-label">Data Size</div>
+                        <div class="stat-sub">Stored</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">
+                            {% if compliance_data.sebi_compliant %}Yes{% else %}Warning{% endif %}
+                        </div>
+                        <div class="stat-label">SEBI Status</div>
+                        <div class="stat-sub">
+                            {% if compliance_data.sebi_compliant %}
+                                Compliant
+                            {% else %}
+                                {{ (5 - compliance_data.retention_years)|round(1) }} yrs to go
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Quick Actions -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>Compliance Actions</h3>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px;">
+                    <a href="/admin/client/{{ client.client_code }}/data-folder" class="btn btn-primary">
+                        View Data Folder
+                    </a>
+                    <a href="/admin/client/{{ client.client_code }}/trigger-archive" class="btn btn-warning">
+                        Archive Now
+                    </a>
+                    <a href="/admin/client/{{ client.client_code }}/export-all" class="btn btn-info">
+                        Export All Data
+                    </a>
+                    <a href="/admin/compliance" class="btn btn-success">
+                        Compliance Dashboard
+                    </a>
+                </div>
+            </div>
+            <!-- Data Retention Details -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>Data Retention Details</h3>
+                <table>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Value</th>
+                        <th>Status</th>
+                    </tr>
+                    <tr>
+                        <td>Client Since</td>
+                        <td>{{ compliance_data.created_date }}</td>
+                        <td>
+                            <span style="color: #28a745;">Active</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Retention Period</td>
+                        <td>{{ "%.1f"|format(compliance_data.retention_years) }} years</td>
+                        <td>
+                            {% if compliance_data.retention_years >= 5 %}
+                                <span style="color: #28a745;">SEBI Compliant</span>
+                            {% else %}
+                                <span style="color: #ffc107;">{{ (5 - compliance_data.retention_years)|round(1) }} years to go</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>SEBI Expiry Date</td>
+                        <td>{{ compliance_data.sebi_expiry }}</td>
+                        <td>
+                            {% if compliance_data.days_remaining > 0 %}
+                                <span style="color: #28a745;">{{ compliance_data.days_remaining }} days remaining</span>
+                            {% else %}
+                                <span style="color: #dc3545;">EXPIRED</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Next Auto-Archive</td>
+                        <td>{{ compliance_data.next_archive }}</td>
+                        <td>
+                            <span style="color: #17a2b8;">Scheduled</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Last Archive</td>
+                        <td>{{ compliance_data.last_archive or 'Never' }}</td>
+                        <td>
+                            {% if compliance_data.last_archive %}
+                                <span style="color: #28a745;">Archived</span>
+                            {% else %}
+                                <span style="color: #ffc107;">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Data Categories -->
+            {% if compliance_data.categories %}
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>Data Categories</h3>
+                <div class="category-grid">
+                    {% for category, details in compliance_data.categories.items() %}
+                    <div class="category-item">
+                        <div style="font-weight: bold; color: #4f6cf0;">{{ category }}</div>
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                            {{ details.files or 0 }} files | {{ details.size or 0 }} MB
+                        </div>
+                        <div style="font-size: 11px; color: #888; margin-top: 5px;">
+                            Retention: {{ details.retention or '5 years' }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            <!-- Folder Structure -->
+            {% if compliance_data.folder_contents %}
+            <div class="card">
+                <h3>Folder Structure Preview</h3>
+                <div class="folder-structure">
+                    {% for item in compliance_data.folder_contents %}
+                    <div class="folder-item">
+                        {% if '/' in item and item.endswith('/') %}
+                            <span class="folder-icon">{{ item }}</span>
+                        {% else %}
+                            <span class="file-icon">{{ item }}</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            <!-- Compliance Notes -->
+            <div class="card" style="background: #fff3cd; border: 1px solid #ffeaa7; margin-top: 20px;">
+                <h3 style="color: #856404;">Important Compliance Notes</h3>
+                <ul style="color: #856404;">
+                    <li>All data is retained for minimum 5 years as per SEBI regulations</li>
+                    <li>Monthly auto-archive runs on last day of each month</li>
+                    <li>Client data folders are organized as per SEBI compliance structure</li>
+                    <li>Export feature includes complete audit trail for compliance checks</li>
+                    <li>Data integrity is verified using SHA-256 hash checksums</li>
+                </ul>
+            </div>
+        </div>
+        <!-- ==================== ADVISORIES TAB ==================== -->
+        <div id="advisories" class="tab-content card">
+            <h2>Advisories</h2>
+            <button class="btn btn-primary" onclick="showForm('advisory')" style="margin-bottom: 15px;">New Advisory</button>
+            {% if advisories %}
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Stock</th>
+                    <th>Recommendation</th>
+                    <th>Target</th>
+                    <th>Stop Loss</th>
+                    <th>Status</th>
+                </tr>
+                {% for adv in advisories %}
+                <tr>
+                    <td>{{ adv.advisory_date }}</td>
+                    <td>{{ adv.advisory_type }}</td>
+                    <td>{{ adv.stock_symbol }} ({{ adv.stock_name }})</td>
+                    <td>{{ adv.recommendation[:50] }}...</td>
+                    <td>₹{{ adv.target_price }}</td>
+                    <td>₹{{ adv.stop_loss }}</td>
+                    <td>{{ adv.status }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No advisories found.</p>
+            {% endif %}
+        </div>
+        <!-- ==================== TRADES TAB ==================== -->
+        <div id="trades" class="tab-content card">
+            <h2>Trades</h2>
+            <button class="btn btn-success" onclick="showForm('trade')" style="margin-bottom: 15px;">New Trade</button>
+            {% if trades %}
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Stock</th>
+                    <th>Qty</th>
+                    <th>Entry</th>
+                    <th>Exit</th>
+                    <th>P&L</th>
+                    <th>Status</th>
+                </tr>
+                {% for trade in trades %}
+                <tr>
+                    <td>{{ trade.trade_date }}</td>
+                    <td>{{ trade.trade_type }}</td>
+                    <td>{{ trade.stock_symbol }}</td>
+                    <td>{{ trade.quantity }}</td>
+                    <td>₹{{ "%.2f"|format(trade.entry_price or 0) }}</td>
+                    <td>₹{{ "%.2f"|format(trade.exit_price or 0) }}</td>
+                    <td class="{% if (trade.pnl or 0) >= 0 %}profit{% else %}loss{% endif %}">
+                        ₹{{ "%.2f"|format(trade.pnl or 0) }}
+                    </td>
+                    <td>{{ trade.trade_status }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No trades found.</p>
+            {% endif %}
+        </div>
+        <!-- ==================== PAYMENTS TAB ==================== -->
+        <div id="payments" class="tab-content card">
+            <h2>Payments</h2>
+            <button class="btn btn-info" onclick="showForm('payment')" style="margin-bottom: 15px;">New Payment</button>
+            {% if payments %}
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Total</th>
+                    <th>Mode</th>
+                    <th>Invoice</th>
+                    <th>Status</th>
+                </tr>
+                {% for payment in payments %}
+                <tr>
+                    <td>{{ payment.payment_date }}</td>
+                    <td>{{ payment.payment_type }}</td>
+                    <td>₹{{ "%.2f"|format(payment.amount or 0) }}</td>
+                    <td>₹{{ "%.2f"|format(payment.total_amount or 0) }}</td>
+                    <td>{{ payment.payment_mode }}</td>
+                    <td>{{ payment.invoice_number }}</td>
+                    <td>{{ payment.status }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No payments found.</p>
+            {% endif %}
+        </div>
+        <!-- ==================== DOCUMENTS TAB ==================== -->
+        <div id="documents" class="tab-content card">
+            <h2>Documents ({{ doc_count }})</h2>
+            {% if doc_count > 0 %}
+            <p>{{ doc_count }} documents found</p>
+            {% else %}
+            <p>No documents uploaded yet.</p>
+            {% endif %}
+        </div>
+        <!-- ==================== COMMUNICATIONS TAB ==================== -->
+        <div id="communications" class="tab-content card">
+            <h2>Communications</h2>
+            <button class="btn" style="background: #6c757d; color: white;" onclick="showForm('communication')" style="margin-bottom: 15px;">Log Communication</button>
+            {% if communications %}
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Subject</th>
+                    <th>Direction</th>
+                    <th>Status</th>
+                </tr>
+                {% for comm in communications %}
+                <tr>
+                    <td>{{ comm.communication_date }}</td>
+                    <td>{{ comm.communication_type }}</td>
+                    <td>{{ comm.subject[:50] }}...</td>
+                    <td>{{ comm.direction }}</td>
+                    <td>{{ comm.status }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <p>No communications found.</p>
+            {% endif %}
+        </div>
+        <!-- Forms (Hidden by default) -->
+        <!-- Add your forms here or include from another file -->
+    </div>
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            localStorage.setItem('activeTab', tabName);
+        }
+        window.onload = function() {
+            const activeTab = localStorage.getItem('activeTab') || 'overview';
+            showTabByName(activeTab);
+        };
+        function showTabByName(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            document.querySelector(`.tab[onclick="showTab('${tabName}')"]`).classList.add('active');
+        }
+        function showForm(formType) {
+            alert('Form functionality would be implemented here. For now, use the individual tabs.');
+        }
+        function exportClientData() {
+            if(confirm('Export all data for {{ client.name }}? This may take a moment.')) {
+                window.open('/admin/client/{{ client.client_code }}/export-all', '_blank');
+            }
+        }
+        function archiveNow() {
+            if(confirm('Trigger manual archive for {{ client.name }}?')) {
+                window.location.href = '/admin/client/{{ client.client_code }}/trigger-archive';
+            }
+        }
+        setInterval(() => {
+            const activeTab = localStorage.getItem('activeTab');
+            if(activeTab === 'sebi-compliance') {
+                console.log('Refreshing compliance data...');
+            }
+        }, 120000);
+    </script>
+</body>
+</html>

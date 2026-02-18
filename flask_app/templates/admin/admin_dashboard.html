@@ -1,0 +1,646 @@
+                                                        <!DOCTYPE html>
+                                                        <html>
+                                                        <head>
+                                                            <title>Admin Dashboard - FINSUTRA</title>
+                                                            <style>
+                                                                body { font-family: Arial; margin: 0; padding: 20px; background: #f5f5f5; }
+                                                                .container { max-width: 1400px; margin: 0 auto; }
+                                                                .header { background: linear-gradient(135deg, #4f6cf0, #6a11cb); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+                                                                .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+                                                                table { width: 100%; border-collapse: collapse; }
+                                                                th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+                                                                th { background: #f8f9fa; font-weight: 600; }
+                                                                .btn { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; font-size: 14px; transition: all 0.3s; }
+                                                                .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+                                                                .btn-primary { background: #4f6cf0; color: white; }
+                                                                .btn-danger { background: #dc3545; color: white; }
+                                                                .btn-success { background: #28a745; color: white; }
+                                                                .btn-warning { background: #ffc107; color: black; }
+                                                                .btn-info { background: #17a2b8; color: white; }
+                                                                .btn-sm { padding: 6px 12px; font-size: 13px; }
+                                                                .form-group { margin-bottom: 15px; }
+                                                                input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+                                                                .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+                                                                .badge-success { background: #d4edda; color: #155724; }
+                                                                .badge-danger { background: #f8d7da; color: #721c24; }
+                                                                .badge-warning { background: #fff3cd; color: #856404; }
+                                                                .stats { display: flex; gap: 20px; margin-bottom: 20px; }
+                                                                .stat-card { background: white; padding: 20px; border-radius: 10px; flex: 1; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+                                                                .stat-number { font-size: 32px; font-weight: bold; color: #4f6cf0; }
+                                                                .stat-label { color: #666; margin-top: 5px; }
+                                                                .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+                                                                .quick-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+                                                                .quick-btn { flex: 1; background: white; padding: 15px; border-radius: 8px; text-align: center; text-decoration: none; color: #333; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: all 0.3s; }
+                                                                .quick-btn:hover { background: #f8f9fa; transform: translateY(-3px); }
+                                                                .quick-icon { font-size: 24px; margin-bottom: 8px; }
+
+                                                                /* Modal Styles */
+                                                                .modal-overlay {
+                                                                    display: none;
+                                                                    position: fixed;
+                                                                    top: 0;
+                                                                    left: 0;
+                                                                    width: 100%;
+                                                                    height: 100%;
+                                                                    background: rgba(0,0,0,0.8);
+                                                                    z-index: 9999;
+                                                                    align-items: center;
+                                                                    justify-content: center;
+                                                                }
+                                                                .modal-content {
+                                                                    background: white;
+                                                                    width: 90%;
+                                                                    max-width: 600px;
+                                                                    border-radius: 15px;
+                                                                    overflow: hidden;
+                                                                    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+                                                                }
+                                                                .modal-header {
+                                                                    background: linear-gradient(135deg, #dc3545, #c82333);
+                                                                    color: white;
+                                                                    padding: 25px 30px;
+                                                                }
+                                                                .modal-body {
+                                                                    padding: 30px;
+                                                                }
+                                                                .modal-footer {
+                                                                    padding: 20px 30px;
+                                                                    background: #f8f9fa;
+                                                                    border-top: 1px solid #eee;
+                                                                    display: flex;
+                                                                    justify-content: space-between;
+                                                                }
+                                                                .confirm-input {
+                                                                    width: 100%;
+                                                                    padding: 12px 15px;
+                                                                    border: 2px solid #ddd;
+                                                                    border-radius: 8px;
+                                                                    font-size: 16px;
+                                                                    margin-top: 15px;
+                                                                    transition: all 0.3s;
+                                                                }
+                                                                .confirm-input:focus {
+                                                                    border-color: #dc3545;
+                                                                    outline: none;
+                                                                    box-shadow: 0 0 0 3px rgba(220,53,69,0.2);
+                                                                }
+                                                                .danger-zone {
+                                                                    background: #f8d7da;
+                                                                    border: 2px solid #f5c6cb;
+                                                                    border-radius: 10px;
+                                                                    padding: 20px;
+                                                                    margin: 20px 0;
+                                                                }
+                                                                .btn-xl {
+                                                                    padding: 15px 30px;
+                                                                    font-size: 18px;
+                                                                    font-weight: bold;
+                                                                    border-radius: 10px;
+                                                                }
+                                                                .global-exit-active {
+                                                                    background: linear-gradient(135deg, #dc3545, #c82333);
+                                                                    color: white;
+                                                                    border: 3px solid #fff;
+                                                                    box-shadow: 0 0 20px rgba(220,53,69,0.5);
+                                                                }
+                                                            </style>
+                                                            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                                                        </head>
+                                                        <body>
+                                                            <div class="container">
+                                                                <div class="header">
+                                                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                                        <div>
+                                                                            <h1><i class="fas fa-chart-line"></i> Admin Dashboard - FINSUTRA</h1>
+                                                                            <p>Welcome, {{ admin_name }}! | <a href="/admin/logout" style="color: white; font-weight: bold; text-decoration: underline;">Logout</a></p>
+                                                                        </div>
+                                                                        <div style="text-align: right;">
+                                                                            <p><i class="fas fa-clock"></i> {{ now }}</p>
+                                                                            <p><i class="fas fa-folder"></i> {{ folders_created|default(0) }} folders</p>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+
+                                                                {% with messages = get_flashed_messages() %}
+                                                                    {% if messages %}
+                                                                        <div class="card" style="background: #d4edda; border-left: 4px solid #28a745;">
+                                                                            {% for message in messages %}
+                                                                                <p><i class="fas fa-check-circle"></i> <strong>{{ message }}</strong></p>
+                                                                            {% endfor %}
+                                                                        </div>
+                                                                    {% endif %}
+                                                                {% endwith %}
+
+                                                                <div class="quick-actions">
+                                                                    <a href="/admin/dashboard" class="quick-btn">
+                                                                        <div class="quick-icon"><i class="fas fa-home"></i></div>
+                                                                        <div>Dashboard</div>
+                                                                    </a>
+                                                                    <a href="/admin/debug-data" class="quick-btn">
+                                                                        <div class="quick-icon"><i class="fas fa-bug"></i></div>
+                                                                        <div>Debug Data</div>
+                                                                    </a>
+                                                                    <a href="/admin/compliance" class="quick-btn">
+                                                                        <div class="quick-icon"><i class="fas fa-file-contract"></i></div>
+                                                                        <div>SEBI Compliance</div>
+                                                                    </a>
+                                                                    <a href="/admin/system-health" class="quick-btn">
+                                                                        <div class="quick-icon"><i class="fas fa-heartbeat"></i></div>
+                                                                        <div>System Health</div>
+                                                                    </a>
+                                                                    <!-- Global Emergency Exit Button -->
+                                                                    <a href="javascript:void(0);" class="quick-btn" onclick="showGlobalExitModal()" 
+                                                                       style="background: linear-gradient(135deg, #dc3545, #c82333); color: white;"
+                                                                       id="globalExitBtn">
+                                                                        <div class="quick-icon"><i class="fas fa-skull-crossbones"></i></div>
+                                                                        <div>🚨 Global Exit</div>
+                                                                    </a>
+                                                                </div>
+
+                                                                <div class="stats">
+                                                                    <div class="stat-card">
+                                                                        <div class="stat-number">{{ total_clients }}</div>
+                                                                        <div class="stat-label">Total Clients</div>
+                                                                    </div>
+                                                                    <div class="stat-card">
+                                                                        <div class="stat-number">{{ active_clients }}</div>
+                                                                        <div class="stat-label">Active Clients</div>
+                                                                    </div>
+                                                                    <div class="stat-card">
+                                                                        <div class="stat-number">{{ active_bots }}</div>
+                                                                        <div class="stat-label">Active Bots</div>
+                                                                    </div>
+                                                                    <div class="stat-card">
+                                                                        <div class="stat-number">{{ folders_created|default("N/A") }}</div>
+                                                                        <div class="stat-label">Folders Created</div>
+                                                                    </div>
+                                                                    <div class="stat-card">
+                                                                        <div class="stat-number" id="globalExitCount">0</div>
+                                                                        <div class="stat-label">Global Exits</div>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div class="card">
+                                                                    <h2><i class="fas fa-user-plus"></i> Add New Client</h2>
+                                                                    <form method="POST" action="/admin/add-client">
+                                                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end;">
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-user"></i> Name *</label>
+                                                                                <input type="text" name="name" required placeholder="Client Name">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-envelope"></i> Email *</label>
+                                                                                <input type="email" name="email" required placeholder="client@example.com">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-lock"></i> Password *</label>
+                                                                                <input type="password" name="password" required placeholder="Min 6 characters">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-id-card"></i> Client Code</label>
+                                                                                <input type="text" name="client_code" placeholder="Auto-generate if empty">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-calendar-alt"></i> Expiry Date *</label>
+                                                                                <input type="date" name="expiry" value="{{ now }}" required>
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <button type="submit" class="btn btn-success" style="height: 38px;">
+                                                                                    <i class="fas fa-plus"></i> Add Client
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px;">
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-phone"></i> Phone</label>
+                                                                                <input type="text" name="phone" placeholder="Optional">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-id-badge"></i> PAN Number</label>
+                                                                                <input type="text" name="pan_number" placeholder="Optional">
+                                                                            </div>
+                                                                            <div class="form-group">
+                                                                                <label><i class="fas fa-tag"></i> Plan Type</label>
+                                                                                <select name="plan_type">
+                                                                                    <option value="BASIC">Basic</option>
+                                                                                    <option value="PRO">Pro</option>
+                                                                                    <option value="PREMIUM">Premium</option>
+                                                                                </select>
+                                                                            </div>
+                                                                        </div>
+                                                                    </form>
+                                                                </div>
+
+                                                                <!-- Clients List -->
+                                                                <div class="card">
+                                                                    <!-- Header: Title + Search + Buttons -->
+                                                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                                                                        <h2><i class="fas fa-users"></i> All Clients ({{ clients|length }})</h2>
+                                                                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                                                            <input type="text" id="searchClient" placeholder="Search clients..." 
+                                                                                   style="padding: 8px 12px; border-radius: 5px; border: 1px solid #ddd; font-size: 14px;">
+                                                                            <a href="/admin/dashboard" class="btn btn-primary">
+                                                                                <i class="fas fa-sync-alt"></i> Refresh
+                                                                            </a>
+                                                                            <a href="/admin/dashboard-simple" class="btn" style="background: #6c757d; color: white;">
+                                                                                <i class="fas fa-toggle-off"></i> Simple View
+                                                                            </a>
+                                                                            <button class="btn btn-danger" onclick="showGlobalExitModal()">
+                                                                                <i class="fas fa-skull-crossbones"></i> Global Exit
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {% if clients|length > 0 %}
+                                                                    <div style="overflow-x: auto;">
+                                                                        <table>
+                                                                            <thead>
+                                                                                <tr>
+                                                                                    <th>ID</th>
+                                                                                    <th>Name</th>
+                                                                                    <th>Email</th>
+                                                                                    <th>Client Code</th>
+                                                                                    <th>Expiry</th>
+                                                                                    <th>Status</th>
+                                                                                    <th>Actions</th>
+                                                                                </tr>
+                                                                            </thead>
+                                                                            <tbody id="clientTable">
+                                                                                {% for client in clients %}
+                                                                                <tr>
+                                                                                    <td><strong>{{ client.id }}</strong></td>
+
+                                                                                    <td>
+                                                                                        <div><strong>{{ client.name }}</strong></div>
+                                                                                        <small style="color: #666;">
+                                                                                            {% if client.phone %}{{ client.phone }}{% else %}No phone{% endif %}
+                                                                                        </small>
+                                                                                    </td>
+
+                                                                                    <td>{{ client.email }}</td>
+
+                                                                                    <td>
+                                                                                        <strong>{{ client.client_code }}</strong>
+                                                                                        {% if client.pan_number %}
+                                                                                            <br><small>PAN: {{ client.pan_number }}</small>
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        {{ client.expiry }}
+                                                                                        {% if client.expiry %}
+                                                                                            {% set expiry_date = client.expiry %}
+                                                                                            {% set now_date     = now %}
+                                                                                            {% if expiry_date and now_date %}
+                                                                                                {% set expiry_parts = expiry_date.split('-') %}
+                                                                                                {% if now_date is string %}
+                                                                                                    {% set now_parts = now_date.split('-') %}
+                                                                                                {% else %}
+                                                                                                    {% set temp_date = now_date|string %}
+                                                                                                    {% set now_parts = temp_date.split('-') %}
+                                                                                                {% endif %}
+
+                                                                                                {% if expiry_parts|length == 3 and now_parts|length == 3 %}
+                                                                                                    {% set ey = expiry_parts[0]|int %}{% set em = expiry_parts[1]|int %}{% set ed = expiry_parts[2]|int %}
+                                                                                                    {% set ny = now_parts[0]|int     %}{% set nm = now_parts[1]|int     %}{% set nd = now_parts[2]|int %}
+                                                                                                    {% set expiry_days = ey * 365 + em * 30 + ed %}
+                                                                                                    {% set now_days    = ny * 365 + nm * 30 + nd %}
+                                                                                                    {% set days_left   = expiry_days - now_days %}
+
+                                                                                                    {% if days_left > 0 and days_left < 30 %}
+                                                                                                        <br><span class="badge badge-warning">{{ days_left }} days left</span>
+                                                                                                    {% elif days_left <= 0 %}
+                                                                                                        <br><span class="badge badge-danger">Expired</span>
+                                                                                                    {% endif %}
+                                                                                                {% endif %}
+                                                                                            {% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        {% if client.active == 1 %}
+                                                                                            <span class="badge badge-success"><i class="fas fa-check-circle"></i> Active</span>
+                                                                                            {% if client.bot_active == 1 %}
+                                                                                                <br><span class="badge" style="background: #e3f2fd; color: #1976d2;">
+                                                                                                    <i class="fas fa-robot"></i> Bot Active
+                                                                                                </span>
+                                                                                            {% endif %}
+                                                                                        {% else %}
+                                                                                            <span class="badge badge-danger"><i class="fas fa-times-circle"></i> Inactive</span>
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td>
+                                                                                        <div class="action-buttons">
+                                                                                            <!-- Edit -->
+                                                                                            <a href="/admin/edit-client/{{ client.id }}" class="btn btn-sm btn-primary" title="Edit Client">
+                                                                                                <i class="fas fa-edit"></i>
+                                                                                            </a>
+
+                                                                                            <!-- Delete -->
+                                                                                            <a href="/admin/delete-client/{{ client.id }}" class="btn btn-sm btn-danger"
+                                                                                               onclick="return confirm('Are you sure you want to delete {{ client.name }}?')"
+                                                                                               title="Delete Client">
+                                                                                                <i class="fas fa-trash"></i>
+                                                                                            </a>
+
+                                                                                            <!-- Client Dashboard -->
+                                                                                            <a href="/admin/client/{{ client.client_code }}" class="btn btn-sm btn-info"
+                                                                                               title="View Complete Client Data & Compliance">
+                                                                                                <i class="fas fa-chart-pie"></i> Details
+                                                                                            </a>
+
+                                                                                            <!-- SEBI Folder - UPDATED LINK -->
+                                                                                            <a href="/admin/client/{{ client.client_code }}/sebi-folder" class="btn btn-sm btn-warning"
+                                                                                               title="SEBI Data Compliance Folder">
+                                                                                                <i class="fas fa-folder"></i> Folder
+                                                                                            </a>
+
+                                                                                            <!-- Reset Password -->
+                                                                                            <form action="/admin/reset-password/{{ client.id }}" method="POST" style="display: inline; margin: 0;">
+                                                                                                <input type="password" name="new_password" placeholder="New PW"
+                                                                                                       style="width: 80px; padding: 4px; font-size: 12px;" required>
+                                                                                                <button type="submit" class="btn btn-sm" style="background: #6c757d; color: white;"
+                                                                                                        onclick="return confirm('Reset password for {{ client.name }}?')"
+                                                                                                        title="Reset Password">
+                                                                                                    <i class="fas fa-key"></i>
+                                                                                                </button>
+                                                                                            </form>
+
+                                                                                            <!-- Toggle Status -->
+                                                                                            <a href="/admin/toggle-status/{{ client.id }}"
+                                                                                               class="btn btn-sm {% if client.active == 1 %}btn-warning{% else %}btn-success{% endif %}"
+                                                                                               title="Toggle Status">
+                                                                                                {% if client.active == 1 %}
+                                                                                                    <i class="fas fa-toggle-on"></i>
+                                                                                                {% else %}
+                                                                                                    <i class="fas fa-toggle-off"></i>
+                                                                                                {% endif %}
+                                                                                            </a>
+                                                                                        </div>
+                                                                                    </td>
+                                                                                </tr>
+                                                                                {% endfor %}
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </div>
+
+                                                                    <div style="margin-top: 20px; text-align: center; color: #666;">
+                                                                        Showing {{ clients|length }} of {{ total_clients }} clients
+                                                                    </div>
+
+                                                                    {% else %}
+                                                                    <div style="text-align: center; padding: 50px 20px; background: #f8f9fa; border-radius: 8px;">
+                                                                        <h3 style="color: #666;"><i class="fas fa-users-slash"></i> No clients found</h3>
+                                                                        <p>Add your first client using the form above.</p>
+                                                                        <a href="/admin/add-test-clients" class="btn btn-primary">
+                                                                            <i class="fas fa-magic"></i> Add Test Clients
+                                                                        </a>
+                                                                    </div>
+                                                                    {% endif %}
+                                                                </div>
+
+                                                                <!-- Global Emergency Exit Modal -->
+                                                                <div class="modal-overlay" id="globalExitModal">
+                                                                    <div class="modal-content">
+                                                                        <div class="modal-header">
+                                                                            <h2 style="margin: 0; font-size: 28px;">
+                                                                                <i class="fas fa-skull-crossbones"></i> 🚨 GLOBAL EMERGENCY EXIT
+                                                                            </h2>
+                                                                            <p style="margin: 10px 0 0 0; opacity: 0.9;">Nuclear option for all clients</p>
+                                                                        </div>
+
+                                                                        <div class="modal-body">
+                                                                            <div class="danger-zone">
+                                                                                <h3 style="color: #721c24; margin-top: 0;">
+                                                                                    <i class="fas fa-exclamation-triangle"></i> EXTREME DANGER
+                                                                                </h3>
+                                                                                <p style="margin-bottom: 15px; font-weight: bold;">This will immediately:</p>
+                                                                                <ul style="margin: 0 0 20px 20px;">
+                                                                                    <li>Close <strong>ALL open positions</strong> for ALL clients</li>
+                                                                                    <li>Stop <strong>ALL active trading bots</strong></li>
+                                                                                    <li>Set <strong>manual_exit flag</strong> for every client with positions</li>
+                                                                                    <li>This action <strong style="color: #dc3545;">CANNOT BE UNDONE</strong></li>
+                                                                                </ul>
+                                                                            </div>
+
+                                                                            <p><strong>Type the confirmation code below to proceed:</strong></p>
+                                                                            <input type="text" class="confirm-input" id="confirmText" 
+                                                                                   placeholder="Type: CONFIRM_GLOBAL_EXIT" 
+                                                                                   oninput="checkConfirmation()">
+
+                                                                            <div style="margin-top: 25px; padding: 15px; background: #e9ecef; border-radius: 8px; font-size: 14px;">
+                                                                                <p><strong>📊 Impact Summary:</strong></p>
+                                                                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                                                                                    <div>
+                                                                                        <strong>Total Clients:</strong><br>
+                                                                                        <span id="totalClientsCount">{{ total_clients }}</span>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <strong>Active Bots:</strong><br>
+                                                                                        <span id="activeBotsCount">{{ active_bots }}</span>
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <strong>Will Be Stopped:</strong><br>
+                                                                                        <span id="botsToStop">{{ active_bots }}</span> bots
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <strong>Positions To Close:</strong><br>
+                                                                                        <span id="positionsToClose">Scanning...</span>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+
+                                                                                                        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                                                                                                            <button class="btn" onclick="hideGlobalExitModal()" 
+                                                                                                                    style="background: #6c757d; color: white; padding: 10px 20px; font-size: 14px;">
+                                                                                                                <i class="fas fa-times"></i> Cancel
+                                                                                                            </button>
+                                                                                                            <button class="btn btn-danger" id="executeGlobalExitBtn" 
+                                                                                                                    onclick="executeGlobalExit()" disabled
+                                                                                                                    style="padding: 10px 20px; font-size: 14px; white-space: nowrap;">
+                                                                                                                <i class="fas fa-bomb"></i> EXECUTE GLOBAL EXIT
+                                                                                                            </button>
+                                                                                                        </div>
+
+                                                                <!-- Footer -->
+                                                                <div style="text-align: center; margin-top: 40px; padding: 20px 0; color: #666; font-size: 14px; line-height: 1.8;">
+                                                                    <p style="margin: 8px 0; font-weight: 600;">
+                                                                        FINSUTRA Admin Dashboard v2.0 | © {{ now.year }} All rights reserved
+                                                                    </p>
+                                                                    <p style="margin: 8px 0;">
+                                                                        Next Archive: <strong>{{ compliance_stats.next_archive|default("N/A") }}</strong> |
+                                                                        Status: <strong>{{ compliance_stats.retention_status|default("Active") }}</strong>
+                                                                    </p>
+                                                                    <p style="margin: 12px 0;">
+                                                                        <a href="/admin/dashboard-simple" style="color: #4f6cf0; margin: 0 12px; text-decoration: none; font-weight: 500;">
+                                                                            Simple Dashboard
+                                                                        </a> 
+                                                                        <span style="color: #aaa;">|</span>
+                                                                        <a href="/debug/db-connection" style="color: #666; margin: 0 12px; text-decoration: none;">
+                                                                            Debug
+                                                                        </a> 
+                                                                        <span style="color: #aaa;">|</span>
+                                                                        <a href="/admin/system-health" style="color: #666; margin: 0 12px; text-decoration: none;">
+                                                                            System Health
+                                                                        </a>
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+
+                                                            <script>
+                                                            document.addEventListener('DOMContentLoaded', function () {
+                                                                // Auto-focus on Name field
+                                                                const nameInput = document.querySelector('input[name="name"]');
+                                                                if (nameInput) nameInput.focus();
+
+                                                                // Auto-set expiry date to +30 days if empty
+                                                                const expiryInput = document.querySelector('input[name="expiry"]');
+                                                                if (expiryInput && !expiryInput.value) {
+                                                                    const today = new Date();
+                                                                    today.setDate(today.getDate() + 30);
+                                                                    expiryInput.value = today.toISOString().split('T')[0];
+                                                                }
+
+                                                                // Auto-generate Client Code (FST001 format) if left empty
+                                                                const clientCodeInput = document.querySelector('input[name="client_code"]');
+                                                                if (clientCodeInput) {
+                                                                    clientCodeInput.addEventListener('blur', function () {
+                                                                        if (!this.value.trim()) {
+                                                                            const num = Math.floor(Math.random() * 999) + 1;
+                                                                            this.value = 'FST' + num.toString().padStart(3, '0');
+                                                                        }
+                                                                    });
+                                                                }
+
+                                                                // Load global exit count from localStorage
+                                                                const exitCount = localStorage.getItem('global_exit_count') || 0;
+                                                                document.getElementById('globalExitCount').textContent = exitCount;
+                                                            });
+
+                                                            // Live Search in Clients Table
+                                                            const searchInput = document.getElementById('searchClient');
+                                                            if (searchInput) {
+                                                                searchInput.addEventListener('keyup', function () {
+                                                                    const term = this.value.toLowerCase();
+                                                                    const rows = document.querySelectorAll('#clientTable tr');
+
+                                                                    rows.forEach(row => {
+                                                                        const text = row.textContent.toLowerCase();
+                                                                        row.style.display = text.includes(term) ? '' : 'none';
+                                                                    });
+                                                                });
+                                                            }
+
+                                                            // ============== GLOBAL EMERGENCY EXIT FUNCTIONS ==============
+                                                            function showGlobalExitModal() {
+                                                                const modal = document.getElementById('globalExitModal');
+                                                                modal.style.display = 'flex';
+
+                                                                // Reset confirmation input
+                                                                document.getElementById('confirmText').value = '';
+                                                                document.getElementById('executeGlobalExitBtn').disabled = true;
+
+                                                                // Scan for open positions
+                                                                scanOpenPositions();
+
+                                                                // Add pulsing effect to global exit button
+                                                                const globalBtn = document.getElementById('globalExitBtn');
+                                                                globalBtn.classList.add('global-exit-active');
+                                                            }
+
+                                                            function hideGlobalExitModal() {
+                                                                const modal = document.getElementById('globalExitModal');
+                                                                modal.style.display = 'none';
+
+                                                                // Remove pulsing effect
+                                                                const globalBtn = document.getElementById('globalExitBtn');
+                                                                globalBtn.classList.remove('global-exit-active');
+                                                            }
+
+                                                            function checkConfirmation() {
+                                                                const input = document.getElementById('confirmText').value;
+                                                                const btn = document.getElementById('executeGlobalExitBtn');
+                                                                btn.disabled = input !== 'CONFIRM_GLOBAL_EXIT';
+                                                            }
+
+                                                            function scanOpenPositions() {
+                                                                // This would typically make an API call to scan all clients
+                                                                // For now, we'll simulate
+                                                                setTimeout(() => {
+                                                                    const positionsCount = Math.floor(Math.random() * 5); // Simulated
+                                                                    document.getElementById('positionsToClose').textContent = 
+                                                                        positionsCount > 0 ? `${positionsCount} positions` : 'No open positions';
+                                                                }, 500);
+                                                            }
+
+                                                            function executeGlobalExit() {
+                                                                const executeBtn = document.getElementById('executeGlobalExitBtn');
+                                                                const originalText = executeBtn.innerHTML;
+
+                                                                // Update button to show loading
+                                                                executeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> EXECUTING...';
+                                                                executeBtn.disabled = true;
+
+                                                                // Show warning
+                                                                if (!confirm('FINAL WARNING: This will close ALL positions and stop ALL bots. Proceed?')) {
+                                                                    executeBtn.innerHTML = originalText;
+                                                                    executeBtn.disabled = false;
+                                                                    return;
+                                                                }
+
+                                                                // Make API call to backend
+                                                                fetch('/admin/global-emergency-exit', {
+                                                                    method: 'POST',
+                                                                    headers: {
+                                                                        'Content-Type': 'application/json'
+                                                                    }
+                                                                })
+                                                                .then(response => response.json())
+                                                                .then(data => {
+                                                                    if (data.status === 'success') {
+                                                                        // Update counter
+                                                                        let exitCount = parseInt(localStorage.getItem('global_exit_count') || 0);
+                                                                        exitCount++;
+                                                                        localStorage.setItem('global_exit_count', exitCount);
+                                                                        document.getElementById('globalExitCount').textContent = exitCount;
+
+                                                                        // Show success message
+                                                                        alert(`✅ GLOBAL EXIT EXECUTED!\n\n• ${data.clients_processed} clients processed\n• ${data.positions_closed} positions closed\n• ${data.bots_stopped} bots stopped`);
+
+                                                                        // Refresh page after 3 seconds
+                                                                        setTimeout(() => {
+                                                                            window.location.reload();
+                                                                        }, 3000);
+                                                                    } else {
+                                                                        alert(`❌ ERROR: ${data.message || 'Unknown error'}`);
+                                                                        executeBtn.innerHTML = originalText;
+                                                                        executeBtn.disabled = false;
+                                                                    }
+                                                                })
+                                                                .catch(error => {
+                                                                    console.error('Global exit error:', error);
+                                                                    alert('❌ Network error: Failed to execute global exit');
+                                                                    executeBtn.innerHTML = originalText;
+                                                                    executeBtn.disabled = false;
+                                                                });
+                                                            }
+
+                                                            // Close modal on ESC key
+                                                            document.addEventListener('keydown', function(event) {
+                                                                if (event.key === 'Escape') {
+                                                                    hideGlobalExitModal();
+                                                                }
+                                                            });
+
+                                                            // Close modal on outside click
+                                                            document.getElementById('globalExitModal').addEventListener('click', function(e) {
+                                                                if (e.target === this) {
+                                                                    hideGlobalExitModal();
+                                                                }
+                                                            });
+                                                            </script>
+                                                        </body>
+                                                        </html>

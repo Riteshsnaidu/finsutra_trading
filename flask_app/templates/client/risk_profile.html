@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Profile Assessment - FINSUTRA</title>
+
+    <!-- Bootstrap CSS (Optional but recommended) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4f6cf0;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .assessment-container {
+            max-width: 900px;
+            margin: 30px auto;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .header-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            padding: 30px;
+            margin-bottom: 25px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .question-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-card.active {
+            border-color: var(--primary-color);
+            background-color: rgba(79, 108, 240, 0.03);
+        }
+
+        .question-number {
+            display: inline-block;
+            background: var(--primary-color);
+            color: white;
+            width: 32px;
+            height: 32px;
+            line-height: 32px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .option-label {
+            display: block;
+            padding: 14px 20px;
+            margin: 8px 0;
+            background: var(--light-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .option-label:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .option-label.selected {
+            background: rgba(79, 108, 240, 0.1);
+            border-color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .option-label input[type="radio"] {
+            margin-right: 12px;
+            transform: scale(1.2);
+        }
+
+        .progress-container {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 12px;
+            margin: 30px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), #6a82fb);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background-image: linear-gradient(
+                -45deg,
+                transparent 33%,
+                rgba(255, 255, 255, 0.1) 33%,
+                rgba(255, 255, 255, 0.1) 66%,
+                transparent 66%
+            );
+            background-size: 35px 35px;
+            animation: progressStripes 1s linear infinite;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), #6a82fb);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 200px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 108, 240, 0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        .alert-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        }
+
+        .score-badge {
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes progressStripes {
+            0% { background-position: 0 0; }
+            100% { background-position: 35px 0; }
+        }
+
+        @media (max-width: 768px) {
+            .assessment-container {
+                margin: 10px;
+                padding: 10px;
+            }
+
+            .header-card, .question-card {
+                padding: 20px;
+            }
+
+            .question-text {
+                font-size: 16px;
+            }
+
+            .option-label {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+<!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+    <!-- Alert Container -->
+    <div class="alert-container" id="alertContainer"></div>
+
+    <!-- Main Container -->
+    <div class="assessment-container">
+        <!-- Header -->
+        <div class="header-card">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="mb-2">📊 Risk Profile Assessment</h1>
+                    <p class="text-muted mb-0">
+                        Hello <strong class="text-primary">{{ client_name }}</strong>! 
+                        Complete your risk profile to start trading.
+                    </p>
+                </div>
+                <div class="text-end">
+                    <div class="badge bg-light text-dark p-2">
+                        Client Code: <strong>{{ client_code }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Assessment Progress</span>
+                    <span id="progressText" class="fw-bold">0/10 questions</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                Please answer all questions honestly. Your responses will determine your trading limits and strategies.
+            </div>
+        </div>
+
+        <!-- Questions Form -->
+        <form id="riskProfileForm">
+            <div id="questionsContainer">
+                <!-- Questions will be loaded by JavaScript -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center mt-5 pt-4 border-top">
+                <button type="submit" id="submitBtn" class="submit-btn" disabled>
+                    <span id="btnText">Complete Risk Profile</span>
+                    <span id="btnSpinner" class="loading-spinner" style="display: none;"></span>
+                </button>
+                <p class="text-muted mt-3 small">
+                    <i class="fas fa-shield-alt me-1"></i>
+                    Your data is securely stored and used only for risk assessment.
+                </p>
+            </div>
+        </form>
+    </div>
+
+    <!-- Success Modal (Hidden) -->
+    <div class="modal fade" id="successModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center p-5">
+                    <div class="mb-4">
+                        <div class="rounded-circle bg-success d-inline-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 80px;">
+                            <i class="fas fa-check fa-2x text-white"></i>
+                        </div>
+                    </div>
+                    <h3 class="mb-3">Assessment Complete! ✅</h3>
+                    <p id="successMessage" class="text-muted mb-4"></p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary" onclick="redirectToDashboard()">
+                            Go to Dashboard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome Icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+    <script>
+        // Questions Data
+        const riskQuestions = [
+            {
+                id: 1,
+                question: "What is your primary investment objective?",
+                options: [
+                    { text: "Capital preservation with minimal risk", score: 1 },
+                    { text: "Balanced growth with moderate risk", score: 3 },
+                    { text: "Wealth accumulation with higher risk", score: 5 },
+                    { text: "Maximum returns with aggressive risk", score: 7 }
+                ]
+            },
+            {
+                id: 2,
+                question: "What is your investment time horizon?",
+                options: [
+                    { text: "Less than 1 year", score: 1 },
+                    { text: "1-3 years", score: 3 },
+                    { text: "3-5 years", score: 5 },
+                    { text: "More than 5 years", score: 7 }
+                ]
+            },
+            {
+                id: 3,
+                question: "How would you react to a 20% market decline?",
+                options: [
+                    { text: "Sell all investments immediately", score: 1 },
+                    { text: "Sell some investments to reduce risk", score: 3 },
+                    { text: "Hold and wait for recovery", score: 5 },
+                    { text: "Buy more as it's a buying opportunity", score: 7 }
+                ]
+            },
+            {
+                id: 4,
+                question: "What percentage of your income do you invest?",
+                options: [
+                    { text: "Less than 10%", score: 1 },
+                    { text: "10-25%", score: 3 },
+                    { text: "25-50%", score: 5 },
+                    { text: "More than 50%", score: 7 }
+                ]
+            },
+            {
+                id: 5,
+                question: "Your experience with derivatives trading?",
+                options: [
+                    { text: "No experience", score: 1 },
+                    { text: "Basic knowledge, no practical experience", score: 3 },
+                    { text: "Some experience with options/futures", score: 5 },
+                    { text: "Experienced derivatives trader", score: 7 }
+                ]
+            },
+            {
+                id: 6,
+                question: "How much loss can you tolerate in a single trade?",
+                options: [
+                    { text: "Up to 1% of capital", score: 1 },
+                    { text: "1-3% of capital", score: 3 },
+                    { text: "3-5% of capital", score: 5 },
+                    { text: "More than 5% of capital", score: 7 }
+                ]
+            },
+            {
+                id: 7,
+                question: "Your preferred trading frequency?",
+                options: [
+                    { text: "Few trades per month", score: 1 },
+                    { text: "1-2 trades per week", score: 3 },
+                    { text: "Daily trading", score: 5 },
+                    { text: "Multiple trades per day", score: 7 }
+                ]
+            },
+            {
+                id: 8,
+                question: "How do you approach stop-loss?",
+                options: [
+                    { text: "Always use strict stop-loss", score: 1 },
+                    { text: "Use stop-loss most of the time", score: 3 },
+                    { text: "Sometimes use stop-loss", score: 5 },
+                    { text: "Rarely use stop-loss", score: 7 }
+                ]
+            },
+            {
+                id: 9,
+                question: "Your financial dependents?",
+                options: [
+                    { text: "Supporting family with children", score: 1 },
+                    { text: "Supporting spouse/partner", score: 3 },
+                    { text: "Supporting myself only", score: 5 },
+                    { text: "No financial dependents", score: 7 }
+                ]
+            },
+            {
+                id: 10,
+                question: "Your emergency fund coverage?",
+                options: [
+                    { text: "Less than 3 months expenses", score: 1 },
+                    { text: "3-6 months expenses", score: 3 },
+                    { text: "6-12 months expenses", score: 5 },
+                    { text: "More than 12 months expenses", score: 7 }
+                ]
+            }
+        ];
+
+        // Application State
+        const appState = {
+            answers: {},
+            totalQuestions: riskQuestions.length,
+            isSubmitting: false
+        };
+
+        // DOM Elements
+        const questionsContainer = document.getElementById('questionsContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const alertContainer = document.getElementById('alertContainer');
+
+        // Initialize Application
+        function init() {
+            console.log('Initializing Risk Assessment...');
+            loadQuestions();
+            updateProgress();
+            setupEventListeners();
+        }
+
+        // Load Questions into DOM
+        function loadQuestions() {
+            questionsContainer.innerHTML = '';
+
+            riskQuestions.forEach(q => {
+                const questionCard = document.createElement('div');
+                questionCard.className = 'question-card';
+                questionCard.id = `question-${q.id}`;
+
+                const optionsHtml = q.options.map(opt => `
+                    <label class="option-label" data-question="${q.id}" data-score="${opt.score}">
+                        <input type="radio" name="q${q.id}" value="${opt.score}" 
+                               onchange="selectOption(${q.id}, ${opt.score})" 
+                               ${appState.answers[`q${q.id}`] === opt.score ? 'checked' : ''}>
+                        ${opt.text}
+                        <span class="badge score-badge bg-secondary float-end">${opt.score} pts</span>
+                    </label>
+                `).join('');
+
+                questionCard.innerHTML = `
+                    <div class="question-text">
+                        <span class="question-number">${q.id}</span>
+                        ${q.question}
+                    </div>
+                    <div class="options">
+                        ${optionsHtml}
+                    </div>
+                `;
+
+                questionsContainer.appendChild(questionCard);
+            });
+        }
+
+        // Select an option
+        function selectOption(questionId, score) {
+            const key = `q${questionId}`;
+            appState.answers[key] = score;
+
+            // Update UI
+            document.querySelectorAll(`[data-question="${questionId}"]`).forEach(label => {
+                label.classList.remove('selected');
+            });
+            event.target.closest('.option-label').classList.add('selected');
+
+            updateProgress();
+        }
+
+        // Update progress bar and button state
+        function updateProgress() {
+            const answered = Object.keys(appState.answers).length;
+            const percentage = (answered / appState.totalQuestions) * 100;
+
+            // Update progress bar
+            progressBar.style.width = `${percentage}%`;
+            progressText.textContent = `${answered}/${appState.totalQuestions} questions`;
+
+            // Update button state
+            submitBtn.disabled = answered < appState.totalQuestions;
+
+            // Highlight current question
+            highlightCurrentQuestion();
+        }
+
+        // Highlight the current question (first unanswered)
+        function highlightCurrentQuestion() {
+            // Remove all active classes
+            document.querySelectorAll('.question-card').forEach(card => {
+                card.classList.remove('active');
+            });
+
+            // Find first unanswered question
+            for (let i = 1; i <= appState.totalQuestions; i++) {
+                if (!appState.answers[`q${i}`]) {
+                    document.getElementById(`question-${i}`).classList.add('active');
+                    break;
+                }
+            }
+        }
+
+        // Show alert message
+        function showAlert(message, type = 'info') {
+            const alertId = 'alert-' + Date.now();
+            const alertHtml = `
+                <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show shadow" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" onclick="document.getElementById('${alertId}').remove()"></button>
+                </div>
+            `;
+
+            alertContainer.insertAdjacentHTML('beforeend', alertHtml);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                const alert = document.getElementById(alertId);
+                if (alert) alert.remove();
+            }, 5000);
+        }
+
+        // Form submission
+        async function submitAssessment(event) {
+            event.preventDefault();
+
+            if (appState.isSubmitting) return;
+
+            // Validate all questions answered
+            if (Object.keys(appState.answers).length !== appState.totalQuestions) {
+                showAlert('Please answer all questions before submitting.', 'warning');
+                return;
+            }
+
+            // Start submission
+            appState.isSubmitting = true;
+            submitBtn.disabled = true;
+            btnText.textContent = 'Processing...';
+            btnSpinner.style.display = 'inline-block';
+
+            try {
+                console.log('Submitting answers:', appState.answers);
+
+                const response = await fetch('/client/submit-risk-profile', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(appState.answers)
+                });
+
+                const result = await response.json();
+                console.log('Server response:', result);
+
+                if (result.success) {
+                    showSuccess(result);
+                } else {
+                    throw new Error(result.error || 'Submission failed');
+                }
+
+            } catch (error) {
+                console.error('Submission error:', error);
+                showAlert(`Error: ${error.message}`, 'danger');
+
+                // Reset button state
+                submitBtn.disabled = false;
+                btnText.textContent = 'Complete Risk Profile';
+                btnSpinner.style.display = 'none';
+                appState.isSubmitting = false;
+            }
+        }
+
+        // Show success message
+        function showSuccess(result) {
+            const score = result.risk_score || 0;
+            const level = result.risk_level || 'Unknown';
+            const color = result.risk_color || 'primary';
+
+            const successMessage = `
+                <div class="text-center">
+                    <h4 class="mb-3">Your Risk Profile</h4>
+                    <div class="mb-3">
+                        <span class="badge bg-${color} p-3 fs-5">${level} Investor</span>
+                    </div>
+                    <p class="mb-2">Risk Score: <strong>${score}/70</strong></p>
+                    <div class="progress mb-4" style="height: 10px;">
+                        <div class="progress-bar bg-${color}" style="width: ${(score/70)*100}%"></div>
+                    </div>
+                    <p class="text-muted small">Redirecting to dashboard in 3 seconds...</p>
+                </div>
+            `;
+
+            // Update modal content
+            document.getElementById('successMessage').innerHTML = successMessage;
+
+            // Show modal (if using Bootstrap)
+            const modal = new bootstrap.Modal(document.getElementById('successModal'));
+            modal.show();
+
+            // Redirect after 3 seconds
+            setTimeout(() => {
+                redirectToDashboard();
+            }, 3000);
+        }
+
+        // Redirect to dashboard
+        function redirectToDashboard() {
+            window.location.href = '/client/dashboard';
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Form submission
+            document.getElementById('riskProfileForm').addEventListener('submit', submitAssessment);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    // Handle escape key
+                }
+            });
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Bootstrap Modal initialization (if using Bootstrap JS)
+        if (typeof bootstrap !== 'undefined') {
+            // Bootstrap is available
+        }
+    </script>
+</body>
+</html>

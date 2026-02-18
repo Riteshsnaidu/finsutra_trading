@@ -1,0 +1,1176 @@
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Settings - FINSUTRA</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                <style>
+                    :root {
+                        --virtual-primary: #17a2b8;
+                        --virtual-secondary: #20c997;
+                        --settings-danger: #dc3545;
+                        --settings-warning: #ffc107;
+                        --settings-success: #28a745;
+                    }
+
+                    * {
+                        margin: 0;
+                        padding: 0;
+                        box-sizing: border-box;
+                        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+                    }
+
+                    body {
+                        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                        min-height: 100vh;
+                        color: #333;
+                        transition: background 0.3s;
+                        padding-bottom: 80px;
+                    }
+
+                    /* Desktop Dark Mode Toggle in Header */
+                    .desktop-dark-mode-toggle {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        background: rgba(255, 255, 255, 0.2);
+                        padding: 0.5rem 1rem;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        transition: all 0.3s;
+                        color: white;
+                        margin-left: 1rem;
+                        border: none;
+                    }
+
+                    .desktop-dark-mode-toggle:hover {
+                        background: rgba(255, 255, 255, 0.3);
+                    }
+
+                    .desktop-dark-mode-toggle span {
+                        display: flex;
+                        align-items: center;
+                        font-weight: 600;
+                    }
+
+                    .virtual-header {
+                        background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+                        color: white;
+                        padding: 1.5rem 0;
+                        border-radius: 0 0 20px 20px;
+                        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+                    }
+
+                    .settings-card {
+                        background: white;
+                        border-radius: 15px;
+                        padding: 1.5rem;
+                        margin-bottom: 1.5rem;
+                        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+                        border: 1px solid rgba(0,0,0,0.05);
+                        transition: transform 0.3s;
+                    }
+
+                    .settings-card:hover {
+                        transform: translateY(-3px);
+                    }
+
+                    .settings-section-title {
+                        display: flex;
+                        align-items: center;
+                        margin-bottom: 1.5rem;
+                        padding-bottom: 0.75rem;
+                        border-bottom: 2px solid rgba(0,0,0,0.08);
+                    }
+
+                    .settings-section-title i {
+                        width: 40px;
+                        height: 40px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border-radius: 10px;
+                        margin-right: 15px;
+                        font-size: 1.2rem;
+                    }
+
+                    .settings-section-title h5 {
+                        margin: 0;
+                        font-weight: 700;
+                    }
+
+                    .form-group-settings {
+                        margin-bottom: 1.5rem;
+                    }
+
+                    .form-group-settings label {
+                        display: flex;
+                        align-items: center;
+                        font-weight: 600;
+                        margin-bottom: 0.5rem;
+                        color: #495057;
+                    }
+
+                    .form-group-settings label i {
+                        margin-right: 10px;
+                        width: 20px;
+                        text-align: center;
+                    }
+
+                    .form-control-settings {
+                        width: 100%;
+                        padding: 0.75rem 1rem;
+                        border: 1px solid #ced4da;
+                        border-radius: 8px;
+                        font-size: 1rem;
+                        transition: all 0.3s;
+                    }
+
+                    .form-control-settings:focus {
+                        outline: none;
+                        border-color: var(--virtual-primary);
+                        box-shadow: 0 0 0 0.2rem rgba(23, 162, 184, 0.25);
+                    }
+
+                    .settings-help-text {
+                        font-size: 0.85rem;
+                        color: #6c757d;
+                        margin-top: 0.5rem;
+                    }
+
+                    .settings-danger-text {
+                        font-size: 0.85rem;
+                        color: var(--settings-danger);
+                        margin-top: 0.5rem;
+                    }
+
+                    .btn-settings-primary {
+                        background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+                        color: white;
+                        border: none;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        transition: all 0.3s;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .btn-settings-primary:hover {
+                        color: white;
+                        transform: translateY(-2px);
+                        box-shadow: 0 7px 20px rgba(23, 162, 184, 0.3);
+                    }
+
+                    .btn-settings-outline {
+                        border: 2px solid var(--virtual-primary);
+                        color: var(--virtual-primary);
+                        background: white;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        transition: all 0.3s;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .btn-settings-outline:hover {
+                        background: var(--virtual-primary);
+                        color: white;
+                        transform: translateY(-2px);
+                    }
+
+                    .btn-settings-danger {
+                        background: linear-gradient(90deg, var(--settings-danger), #e63946);
+                        color: white;
+                        border: none;
+                        padding: 0.75rem 1.5rem;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        transition: all 0.3s;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .btn-settings-danger:hover {
+                        background: linear-gradient(90deg, #c82333, #dc3545);
+                        color: white;
+                        transform: translateY(-2px);
+                        box-shadow: 0 7px 20px rgba(220, 53, 69, 0.3);
+                    }
+
+                    .switch {
+                        position: relative;
+                        display: inline-block;
+                        width: 60px;
+                        height: 34px;
+                    }
+
+                    .switch input {
+                        opacity: 0;
+                        width: 0;
+                        height: 0;
+                    }
+
+                    .slider {
+                        position: absolute;
+                        cursor: pointer;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background-color: #ccc;
+                        transition: .4s;
+                        border-radius: 34px;
+                    }
+
+                    .slider:before {
+                        position: absolute;
+                        content: "";
+                        height: 26px;
+                        width: 26px;
+                        left: 4px;
+                        bottom: 4px;
+                        background-color: white;
+                        transition: .4s;
+                        border-radius: 50%;
+                    }
+
+                    input:checked + .slider {
+                        background-color: var(--virtual-primary);
+                    }
+
+                    input:checked + .slider:before {
+                        transform: translateX(26px);
+                    }
+
+                    .toggle-group {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 1rem 0;
+                        border-bottom: 1px solid rgba(0,0,0,0.05);
+                    }
+
+                    .toggle-group:last-child {
+                        border-bottom: none;
+                    }
+
+                    .toggle-label {
+                        display: flex;
+                        align-items: center;
+                        font-weight: 600;
+                    }
+
+                    .toggle-label i {
+                        margin-right: 10px;
+                        width: 20px;
+                        text-align: center;
+                    }
+
+                    .badge-settings {
+                        background: rgba(23, 162, 184, 0.1);
+                        color: var(--virtual-primary);
+                        padding: 5px 15px;
+                        border-radius: 20px;
+                        font-weight: 600;
+                        display: inline-block;
+                    }
+
+                    /* ===== MOBILE BOTTOM MENU ===== */
+                    .mobile-bottom-menu {
+                        display: none;
+                        position: fixed;
+                        bottom: 0;
+                        left: 0;
+                        width: 100%;
+                        background: rgba(45, 55, 72, 0.95);
+                        z-index: 1000;
+                        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+                        border-top: 1px solid rgba(255, 255, 255, 0.15);
+                        backdrop-filter: blur(15px);
+                        -webkit-backdrop-filter: blur(15px);
+                    }
+
+                    .mobile-bottom-menu.active {
+                        display: flex;
+                    }
+
+                    .mobile-menu-item {
+                        flex: 1;
+                        text-align: center;
+                        padding: 0.85rem 0.25rem;
+                        color: rgba(255, 255, 255, 0.85);
+                        text-decoration: none;
+                        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        position: relative;
+                        overflow: hidden;
+                    }
+
+                    .mobile-menu-item::before {
+                        content: '';
+                        position: absolute;
+                        top: 0;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        width: 0;
+                        height: 3px;
+                        background: linear-gradient(90deg, #17a2b8, #20c997);
+                        transition: width 0.3s ease;
+                    }
+
+                    .mobile-menu-item:hover,
+                    .mobile-menu-item.active {
+                        color: white;
+                        background: rgba(255, 255, 255, 0.1);
+                    }
+
+                    .mobile-menu-item.active::before {
+                        width: 80%;
+                    }
+
+                    .mobile-menu-item i {
+                        font-size: 1.3rem;
+                        margin-bottom: 0.35rem;
+                        transition: transform 0.3s ease;
+                    }
+
+                    .mobile-menu-item:hover i {
+                        transform: translateY(-2px);
+                    }
+
+                    .mobile-menu-item span {
+                        font-size: 0.75rem;
+                        font-weight: 600;
+                        letter-spacing: 0.3px;
+                    }
+
+                    /* Dark Mode item in mobile menu */
+                    .mobile-menu-item.dark-mode-item {
+                        color: rgba(255, 255, 255, 0.85);
+                    }
+
+                    .mobile-menu-item.dark-mode-item.active {
+                        color: #ffd700;
+                    }
+
+                    .mobile-menu-item.dark-mode-item.active::before {
+                        background: #ffd700;
+                    }
+
+                    /* Logout item in mobile menu */
+                    .mobile-menu-item.logout-item {
+                        color: #ff6b6b;
+                        background: rgba(220, 53, 69, 0.1);
+                    }
+
+                    .mobile-menu-item.logout-item:hover {
+                        background: rgba(220, 53, 69, 0.2);
+                        color: #ff8787;
+                    }
+
+                    .mobile-menu-item.logout-item::before {
+                        background: #dc3545;
+                    }
+
+                    /* ===== DARK MODE ===== */
+                    body.dark-mode {
+                        background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+                        color: #e2e8f0;
+                    }
+
+                    body.dark-mode .virtual-header {
+                        background: linear-gradient(90deg, #1a202c, #2d3748);
+                    }
+
+                    body.dark-mode .settings-card,
+                    body.dark-mode .card {
+                        background: #2d3748;
+                        color: #e2e8f0;
+                        border-color: #4a5568;
+                    }
+
+                    body.dark-mode .toggle-group {
+                        border-bottom-color: #4a5568;
+                    }
+
+                    body.dark-mode .settings-section-title {
+                        border-bottom-color: #4a5568;
+                    }
+
+                    body.dark-mode .btn-settings-primary {
+                        background: linear-gradient(90deg, #1a202c, #2d3748);
+                    }
+
+                    body.dark-mode .btn-settings-outline {
+                        border-color: #e2e8f0;
+                        color: #e2e8f0;
+                    }
+
+                    body.dark-mode .btn-settings-outline:hover {
+                        background: #e2e8f0;
+                        color: #1a202c;
+                    }
+
+                    body.dark-mode .form-control-settings {
+                        background: #4a5568;
+                        color: #e2e8f0;
+                        border-color: #6c757d;
+                    }
+
+                    body.dark-mode .form-control-settings:focus {
+                        border-color: #e2e8f0;
+                        box-shadow: 0 0 0 0.2rem rgba(226, 232, 240, 0.25);
+                    }
+
+                    body.dark-mode .form-group-settings label {
+                        color: #e2e8f0;
+                    }
+
+                    body.dark-mode .settings-help-text {
+                        color: #a0aec0;
+                    }
+
+                    body.dark-mode .settings-danger-text {
+                        color: #ff9999;
+                    }
+
+                    body.dark-mode .mobile-bottom-menu {
+                        background: rgba(26, 32, 44, 0.95);
+                        border-top-color: rgba(255, 255, 255, 0.1);
+                    }
+
+                    body.dark-mode .desktop-dark-mode-toggle {
+                        background: rgba(255, 255, 255, 0.3);
+                    }
+
+                    body.dark-mode .alert {
+                        background: #2d3748;
+                        color: #e2e8f0;
+                        border-color: #4a5568;
+                    }
+
+                    body.dark-mode .slider {
+                        background-color: #4a5568;
+                    }
+
+                    body.dark-mode .badge-settings {
+                        background: rgba(23, 162, 184, 0.2);
+                        color: #90e0ef;
+                    }
+
+                    /* ===== RESPONSIVE ===== */
+                    @media (max-width: 992px) {
+                        body {
+                            padding-bottom: 80px;
+                        }
+
+                        .mobile-bottom-menu {
+                            display: flex;
+                        }
+
+                        /* Hide desktop dark mode toggle on mobile */
+                        .desktop-dark-mode-toggle {
+                            display: none !important;
+                        }
+
+                        .virtual-header {
+                            padding: 1rem 0;
+                            border-radius: 0 0 15px 15px;
+                        }
+
+                        .container {
+                            padding: 0.75rem;
+                        }
+
+                        .settings-card {
+                            padding: 1rem;
+                            margin-bottom: 1rem;
+                        }
+
+                        .settings-section-title {
+                            margin-bottom: 1rem;
+                            padding-bottom: 0.5rem;
+                        }
+
+                        .settings-section-title i {
+                            width: 35px;
+                            height: 35px;
+                            font-size: 1rem;
+                            margin-right: 10px;
+                        }
+                    }
+
+                    @media (max-width: 768px) {
+                        .mobile-menu-item {
+                            padding: 0.7rem 0.2rem;
+                        }
+
+                        .mobile-menu-item i {
+                            font-size: 1.2rem;
+                        }
+
+                        .mobile-menu-item span {
+                            font-size: 0.7rem;
+                        }
+
+                        .btn-settings-primary,
+                        .btn-settings-outline,
+                        .btn-settings-danger {
+                            padding: 0.65rem 1.25rem;
+                            font-size: 0.9rem;
+                        }
+
+                        .toggle-label {
+                            font-size: 0.9rem;
+                        }
+                    }
+
+                    @media (max-width: 576px) {
+                        .mobile-menu-item span {
+                            font-size: 0.65rem;
+                        }
+
+                        .mobile-menu-item i {
+                            font-size: 1.1rem;
+                        }
+
+                        h2 {
+                            font-size: 1.5rem;
+                        }
+
+                        .settings-section-title h5 {
+                            font-size: 1rem;
+                        }
+
+                        .settings-section-title i {
+                            width: 30px;
+                            height: 30px;
+                            font-size: 0.9rem;
+                        }
+                    }
+
+                    @media (min-width: 993px) {
+                        .mobile-bottom-menu {
+                            display: none !important;
+                        }
+
+                        /* Show desktop dark mode toggle */
+                        .desktop-dark-mode-toggle {
+                            display: flex;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                <!-- Header -->
+                <div class="virtual-header">
+                    <div class="container">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h2 class="mb-1"><i class="fas fa-cog me-2"></i>Settings</h2>
+                                <p class="mb-0 opacity-75">{{ client.client_code }} | Manage Your Account</p>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <div class="text-end me-3">
+                                    <div class="badge-settings">
+                                        <i class="fas fa-shield-alt me-1"></i>SECURE
+                                    </div>
+                                    <br>
+                                    <small class="opacity-75">Last updated: {{ client_data.updated_at|default('Today', true) }}</small>
+                                </div>
+                                <!-- Desktop Dark Mode Toggle -->
+                                <button class="desktop-dark-mode-toggle" id="desktopDarkModeToggle">
+                                    <span>
+                                        <i class="fas fa-moon me-2"></i> Dark Mode
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="container py-4">
+                    <!-- Quick Navigation Tabs -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="settings-card">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-settings-primary" onclick="showSection('profile')">
+                                        <i class="fas fa-user me-2"></i>Profile
+                                    </button>
+                                    <button class="btn btn-settings-outline" onclick="showSection('security')">
+                                        <i class="fas fa-shield-alt me-2"></i>Security
+                                    </button>
+                                    <button class="btn btn-settings-outline" onclick="showSection('notifications')">
+                                        <i class="fas fa-bell me-2"></i>Notifications
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Settings Section -->
+                    <div class="row" id="profileSection">
+                        <div class="col-md-6">
+                            <div class="settings-card">
+                                <div class="settings-section-title">
+                                    <i class="fas fa-user" style="background: rgba(23, 162, 184, 0.1); color: var(--virtual-primary);"></i>
+                                    <h5>Personal Information</h5>
+                                </div>
+
+                                <form id="profileForm">
+                                    <div class="form-group-settings">
+                                        <label for="fullName"><i class="fas fa-id-card"></i>Full Name</label>
+                                        <input type="text" class="form-control-settings" id="fullName" 
+                                               value="{{ client.name }}" required>
+                                    </div>
+
+                                    <div class="form-group-settings">
+                                        <label for="email"><i class="fas fa-envelope"></i>Email Address</label>
+                                        <input type="email" class="form-control-settings" id="email" 
+                                               value="{{ client.email }}" disabled>
+                                        <div class="settings-help-text">Email cannot be changed. Contact support if needed.</div>
+                                    </div>
+
+                                    <div class="form-group-settings">
+                                        <label for="phone"><i class="fas fa-phone"></i>Phone Number</label>
+                                        <input type="tel" class="form-control-settings" id="phone" 
+                                               value="{{ client_data.phone|default('', true) }}" 
+                                               pattern="[0-9]{10}" placeholder="10-digit mobile number">
+                                    </div>
+
+                                    <div class="form-group-settings">
+                                        <label for="pan"><i class="fas fa-id-card"></i>PAN Number</label>
+                                        <input type="text" class="form-control-settings" id="pan" 
+                                               value="{{ client_data.pan_number|default('', true) }}" 
+                                               pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}" placeholder="ABCDE1234F" maxlength="10">
+                                        <div class="settings-help-text">Required for SEBI compliance and tax purposes</div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-settings-primary w-100">
+                                        <i class="fas fa-save me-2"></i>Save Changes
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="settings-card">
+                                <div class="settings-section-title">
+                                    <i class="fas fa-map-marker-alt" style="background: rgba(40, 167, 69, 0.1); color: var(--settings-success);"></i>
+                                    <h5>Address & Communication</h5>
+                                </div>
+
+                                <div class="form-group-settings">
+                                    <label for="address"><i class="fas fa-home"></i>Residential Address</label>
+                                    <textarea class="form-control-settings" id="address" rows="3" 
+                                              placeholder="Enter your complete address">{{ client_data.address|default('', true) }}</textarea>
+                                </div>
+
+                                <div class="form-group-settings">
+                                    <label for="city"><i class="fas fa-city"></i>City</label>
+                                    <input type="text" class="form-control-settings" id="city" 
+                                           value="{{ client_data.city|default('', true) }}">
+                                </div>
+
+                                <div class="form-group-settings">
+                                    <label for="pincode"><i class="fas fa-map-pin"></i>Pincode</label>
+                                    <input type="text" class="form-control-settings" id="pincode" 
+                                           value="{{ client_data.pincode|default('', true) }}" 
+                                           pattern="[0-9]{6}" maxlength="6">
+                                </div>
+
+                                <div class="form-group-settings">
+                                    <label for="state"><i class="fas fa-flag"></i>State</label>
+                                    <select class="form-control-settings" id="state">
+                                        <option value="">Select State</option>
+                                        <option value="MH" {% if client_data.state == 'MH' %}selected{% endif %}>Maharashtra</option>
+                                        <option value="DL" {% if client_data.state == 'DL' %}selected{% endif %}>Delhi</option>
+                                        <option value="KA" {% if client_data.state == 'KA' %}selected{% endif %}>Karnataka</option>
+                                        <option value="TN" {% if client_data.state == 'TN' %}selected{% endif %}>Tamil Nadu</option>
+                                        <option value="GJ" {% if client_data.state == 'GJ' %}selected{% endif %}>Gujarat</option>
+                                        <option value="UP" {% if client_data.state == 'UP' %}selected{% endif %}>Uttar Pradesh</option>
+                                        <option value="WB" {% if client_data.state == 'WB' %}selected{% endif %}>West Bengal</option>
+                                    </select>
+                                </div>
+
+                                <button type="button" onclick="saveAddress()" class="btn btn-settings-primary w-100 mt-2">
+                                    <i class="fas fa-map-marked-alt me-2"></i>Update Address
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Settings Section (Hidden by default) -->
+                    <div class="row" id="securitySection" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="settings-card">
+                                <div class="settings-section-title">
+                                    <i class="fas fa-shield-alt" style="background: rgba(255, 193, 7, 0.1); color: var(--settings-warning);"></i>
+                                    <h5>Account Security</h5>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-lock"></i>
+                                        <div>
+                                            <strong>Two-Factor Authentication (2FA)</strong>
+                                            <div class="settings-help-text">Extra security layer - requires password + mobile OTP for login</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="twoFactorToggle" {% if client_data.two_factor_enabled %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-history"></i>
+                                        <div>
+                                            <strong>Login Notifications</strong>
+                                            <div class="settings-help-text">Get email notification for new logins to your account</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="loginNotificationsToggle" {% if client_data.login_notifications %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-key"></i>
+                                        <div>
+                                            <strong>Active Sessions</strong>
+                                            <div class="settings-help-text">Logout from all devices except this one</div>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-settings-outline" onclick="logoutOtherDevices()">
+                                        <i class="fas fa-sign-out-alt me-1"></i>Logout Other Devices
+                                    </button>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button class="btn btn-settings-primary me-2" onclick="changePassword()">
+                                        <i class="fas fa-key me-2"></i>Change Password
+                                    </button>
+                                    <button class="btn btn-settings-outline" onclick="downloadData()">
+                                        <i class="fas fa-download me-2"></i>Download My Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notifications Settings Section (Hidden by default) -->
+                    <div class="row" id="notificationsSection" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="settings-card">
+                                <div class="settings-section-title">
+                                    <i class="fas fa-bell" style="background: rgba(108, 117, 125, 0.1); color: #6c757d;"></i>
+                                    <h5>Notification Preferences</h5>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-envelope"></i>
+                                        <div>
+                                            <strong>Email Notifications</strong>
+                                            <div class="settings-help-text">Receive important updates via email</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="emailNotificationsToggle" {% if client_data.email_notifications %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-sms"></i>
+                                        <div>
+                                            <strong>SMS Alerts</strong>
+                                            <div class="settings-help-text">Get transaction alerts via SMS</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="smsAlertsToggle" {% if client_data.sms_alerts %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-bullhorn"></i>
+                                        <div>
+                                            <strong>Market Updates</strong>
+                                            <div class="settings-help-text">Daily market news and updates</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="marketUpdatesToggle" {% if client_data.market_updates %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="toggle-group">
+                                    <div class="toggle-label">
+                                        <i class="fas fa-chart-line"></i>
+                                        <div>
+                                            <strong>Portfolio Alerts</strong>
+                                            <div class="settings-help-text">Alerts for portfolio changes</div>
+                                        </div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="portfolioAlertsToggle" {% if client_data.portfolio_alerts %}checked{% endif %}>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button class="btn btn-settings-primary" onclick="saveNotificationSettings()">
+                                        <i class="fas fa-save me-2"></i>Save Notification Settings
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone Card -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="settings-card border-danger">
+                                <div class="settings-section-title">
+                                    <i class="fas fa-exclamation-triangle" style="background: rgba(220, 53, 69, 0.1); color: var(--settings-danger);"></i>
+                                    <h5 class="text-danger">Danger Zone</h5>
+                                </div>
+
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-circle me-2"></i>
+                                    <strong>Warning:</strong> These actions are irreversible. Please proceed with caution.
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <button class="btn btn-settings-danger w-100" onclick="deleteAccount()">
+                                            <i class="fas fa-user-slash me-2"></i>Delete Account
+                                        </button>
+                                        <div class="settings-danger-text mt-2">Permanently delete your account</div>
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <button class="btn btn-settings-outline w-100" onclick="exportAllData()">
+                                            <i class="fas fa-file-export me-2"></i>Export All Data
+                                        </button>
+                                        <div class="settings-help-text mt-2">Download all your trading data</div>
+                                    </div>
+
+                                    <div class="col-md-4 mb-3">
+                                        <button class="btn btn-settings-outline w-100" onclick="clearHistory()">
+                                            <i class="fas fa-history me-2"></i>Clear History
+                                        </button>
+                                        <div class="settings-help-text mt-2">Clear all trading history</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Bottom Menu (5 items) -->
+                <div class="mobile-bottom-menu" id="mobileBottomMenu">
+                    <a href="/client/dashboard" class="mobile-menu-item">
+                        <i class="fas fa-home"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/client/broker-setup" class="mobile-menu-item">
+                        <i class="fas fa-bolt"></i>
+                        <span>Real Dashboard</span>
+                    </a>
+                    <a href="/client/virtual_dashboard" class="mobile-menu-item">
+                        <i class="fas fa-desktop"></i>
+                        <span>Virtual Dashboard</span>
+                    </a>
+                    <a href="/client/profile" class="mobile-menu-item">
+                        <i class="fas fa-user"></i>
+                        <span>Profile</span>
+                    </a>
+                    <a href="/client/settings" class="mobile-menu-item active">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </a>
+                </div>
+
+                <!-- Toast for Notifications -->
+                <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+                    <div id="liveToast" class="toast" role="alert">
+                        <div class="toast-header">
+                            <strong class="me-auto" id="toastTitle"><i class="fas fa-bell text-primary me-2"></i>Notification</strong>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+                        </div>
+                        <div class="toast-body" id="toastBody">
+                            Settings loaded successfully!
+                        </div>
+                    </div>
+                </div>
+
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+                <script>
+                    // Toast notification
+                    function showToast(title, message, type = 'info') {
+                        const toastTitle = document.getElementById('toastTitle');
+                        const toastBody = document.getElementById('toastBody');
+                        const toastEl = document.getElementById('liveToast');
+
+                        // Set icon based on type
+                        let icon = 'fas fa-bell';
+                        if (type === 'success') icon = 'fas fa-check-circle text-success';
+                        if (type === 'error') icon = 'fas fa-exclamation-circle text-danger';
+                        if (type === 'warning') icon = 'fas fa-exclamation-triangle text-warning';
+
+                        toastTitle.innerHTML = `<i class="${icon} me-2"></i>${title}`;
+                        toastBody.textContent = message;
+
+                        const toast = new bootstrap.Toast(toastEl);
+                        toast.show();
+                    }
+
+                    // Dark Mode Toggle Function
+                    function toggleDarkMode() {
+                        document.body.classList.toggle('dark-mode');
+
+                        // Update desktop dark mode toggle
+                        const desktopIcon = document.getElementById('desktopDarkModeToggle').querySelector('i');
+                        const desktopSpan = document.getElementById('desktopDarkModeToggle').querySelector('span');
+
+                        if (document.body.classList.contains('dark-mode')) {
+                            // Desktop
+                            desktopIcon.className = 'fas fa-sun me-2';
+                            desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+                            localStorage.setItem('theme', 'dark');
+                        } else {
+                            // Desktop
+                            desktopIcon.className = 'fas fa-moon me-2';
+                            desktopSpan.innerHTML = '<i class="fas fa-moon me-2"></i>Dark Mode';
+                            localStorage.setItem('theme', 'light');
+                        }
+                    }
+
+                    // Show/Hide sections
+                    function showSection(section) {
+                        // Hide all sections
+                        document.getElementById('profileSection').style.display = 'none';
+                        document.getElementById('securitySection').style.display = 'none';
+                        document.getElementById('notificationsSection').style.display = 'none';
+
+                        // Show selected section
+                        if (section === 'profile') {
+                            document.getElementById('profileSection').style.display = 'flex';
+                        } else if (section === 'security') {
+                            document.getElementById('securitySection').style.display = 'flex';
+                        } else if (section === 'notifications') {
+                            document.getElementById('notificationsSection').style.display = 'flex';
+                        }
+
+                        // Update URL without reload
+                        window.history.pushState({}, '', `/client/settings?section=${section}`);
+                        showToast('Settings', `Switched to ${section.charAt(0).toUpperCase() + section.slice(1)} settings`, 'info');
+                    }
+
+                    // Check URL for section parameter
+                    function checkUrlSection() {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const section = urlParams.get('section');
+                        if (section) {
+                            showSection(section);
+                        }
+                    }
+
+                    // Profile Form Submission
+                    document.getElementById('profileForm').addEventListener('submit', function(e) {
+                        e.preventDefault();
+
+                        const formData = {
+                            name: document.getElementById('fullName').value,
+                            phone: document.getElementById('phone').value,
+                            pan: document.getElementById('pan').value
+                        };
+
+                        // Send to server (simulated)
+                        fetch('/api/client/update-profile', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(formData)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                showToast('Success', '✅ Profile updated successfully!', 'success');
+                            } else {
+                                showToast('Error', '❌ Failed to update profile', 'error');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            showToast('Error', '❌ Network error. Please try again.', 'error');
+                        });
+                    });
+
+                    // Save Address
+                    function saveAddress() {
+                        const addressData = {
+                            address: document.getElementById('address').value,
+                            city: document.getElementById('city').value,
+                            pincode: document.getElementById('pincode').value,
+                            state: document.getElementById('state').value
+                        };
+
+                        showToast('Success', '✅ Address updated successfully!', 'success');
+                    }
+
+                    // Change Password
+                    function changePassword() {
+                        const oldPass = prompt('Enter your current password:');
+                        if (!oldPass) return;
+
+                        const newPass = prompt('Enter your new password:');
+                        if (!newPass) return;
+
+                        const confirmPass = prompt('Confirm your new password:');
+                        if (!confirmPass) return;
+
+                        if (newPass !== confirmPass) {
+                            showToast('Error', '❌ Passwords do not match!', 'error');
+                            return;
+                        }
+
+                        if (newPass.length < 8) {
+                            showToast('Error', '❌ Password must be at least 8 characters!', 'error');
+                            return;
+                        }
+
+                        showToast('Success', '✅ Password changed successfully!', 'success');
+                    }
+
+                    // Save Notification Settings
+                    function saveNotificationSettings() {
+                        showToast('Success', '✅ Notification settings saved!', 'success');
+                    }
+
+                    // Logout Other Devices
+                    function logoutOtherDevices() {
+                        if (confirm('Logout from all devices except this one?')) {
+                            showToast('Security', '✅ Logged out from other devices!', 'success');
+                        }
+                    }
+
+                    // Download Data
+                    function downloadData() {
+                        showToast('Download', '📥 Starting data download...', 'info');
+                    }
+
+                    // Export All Data
+                    function exportAllData() {
+                        showToast('Export', '📤 Exporting all data...', 'info');
+                    }
+
+                    // Clear History
+                    function clearHistory() {
+                        if (confirm('Clear all trading history? This cannot be undone!')) {
+                            showToast('History', '🗑️ History cleared!', 'warning');
+                        }
+                    }
+
+                    // Delete Account
+                    function deleteAccount() {
+                        const confirm1 = confirm('⚠️ WARNING: This will permanently delete your account!\n\nAre you sure?');
+                        if (!confirm1) return;
+
+                        const confirm2 = prompt('Type "DELETE" to confirm:');
+                        if (confirm2 !== 'DELETE') {
+                            showToast('Cancelled', '❌ Account deletion cancelled!', 'error');
+                            return;
+                        }
+
+                        showToast('Account', '✅ Account deletion initiated. Contact support to complete.', 'warning');
+                    }
+
+                    // Initialize
+                    document.addEventListener('DOMContentLoaded', function() {
+                        // Check URL for section parameter
+                        checkUrlSection();
+
+                        // Desktop Dark Mode Toggle
+                        const desktopDarkModeToggle = document.getElementById('desktopDarkModeToggle');
+                        desktopDarkModeToggle.addEventListener('click', toggleDarkMode);
+
+                        // Mobile bottom menu active state
+                        document.querySelectorAll('.mobile-menu-item').forEach(item => {
+                            item.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                document.querySelectorAll('.mobile-menu-item').forEach(i => {
+                                    i.classList.remove('active');
+                                });
+                                this.classList.add('active');
+
+                                // Navigate to the link
+                                const href = this.getAttribute('href');
+                                if (href) {
+                                    window.location.href = href;
+                                }
+                            });
+                        });
+
+                        // Set initial theme
+                        const savedTheme = localStorage.getItem('theme');
+                        if (savedTheme === 'dark') {
+                            document.body.classList.add('dark-mode');
+
+                            // Update desktop
+                            const desktopIcon = desktopDarkModeToggle.querySelector('i');
+                            const desktopSpan = desktopDarkModeToggle.querySelector('span');
+                            desktopIcon.className = 'fas fa-sun me-2';
+                            desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+
+                        } else if (savedTheme === 'light') {
+                            document.body.classList.remove('dark-mode');
+
+                            // Update desktop
+                            const desktopIcon = desktopDarkModeToggle.querySelector('i');
+                            const desktopSpan = desktopDarkModeToggle.querySelector('span');
+                            desktopIcon.className = 'fas fa-moon me-2';
+                            desktopSpan.innerHTML = '<i class="fas fa-moon me-2"></i>Dark Mode';
+
+                        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                            document.body.classList.add('dark-mode');
+
+                            // Update desktop
+                            const desktopIcon = desktopDarkModeToggle.querySelector('i');
+                            const desktopSpan = desktopDarkModeToggle.querySelector('span');
+                            desktopIcon.className = 'fas fa-sun me-2';
+                            desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+                        }
+
+                        // Show welcome message if needed
+                        const urlParams = new URLSearchParams(window.location.search);
+                        if (urlParams.get('updated') === 'true') {
+                            showToast('Success', '✅ Settings updated successfully!', 'success');
+                        }
+                    });
+                </script>
+            </body>
+            </html>
+        

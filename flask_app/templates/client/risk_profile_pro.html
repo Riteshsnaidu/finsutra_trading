@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Profiling - FINSUTRA</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --dark: #1f2937;
+            --light: #f9fafb;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .risk-container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .risk-header {
+            background: var(--dark);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .risk-logo {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        
+        .risk-subtitle {
+            color: #9ca3af;
+            font-size: 16px;
+        }
+        
+        .risk-progress {
+            background: #f3f4f6;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .progress-step {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            font-weight: 600;
+        }
+        
+        .progress-step.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .risk-body {
+            padding: 40px;
+        }
+        
+        .question-section {
+            margin-bottom: 40px;
+        }
+        
+        .question-title {
+            font-size: 20px;
+            color: var(--dark);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .option-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.1);
+        }
+        
+        .option-card.selected {
+            border-color: var(--primary);
+            background: #f0f9ff;
+        }
+        
+        .option-title {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+        
+        .option-desc {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        
+        .btn-back {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+        
+        .btn-next {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-submit {
+            background: var(--secondary);
+            color: white;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .risk-note {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 30px;
+            color: #92400e;
+            font-size: 14px;
+        }
+        
+        .risk-note i {
+            color: #f59e0b;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="risk-container">
+        <div class="risk-header">
+            <div class="risk-logo">📊 FINSUTRA RISK PROFILING</div>
+            <div class="risk-subtitle">Complete your risk assessment to start trading</div>
+        </div>
+        
+        <div class="risk-progress">
+            <div class="progress-step active">1</div>
+            <div class="progress-step">2</div>
+            <div class="progress-step">3</div>
+        </div>
+        
+        <div class="risk-body">
+            <div class="risk-note">
+                <i class="fas fa-info-circle"></i>
+                <strong>Important:</strong> Your risk profile helps us recommend suitable trading strategies.
+            </div>
+            
+            <form id="riskForm" action="/client/risk_profile" method="POST">
+                <!-- Question 1 -->
+                <div class="question-section" id="question1">
+                    <div class="question-title">
+                        <span class="question-number">1.</span> 
+                        What is your investment experience?
+                    </div>
+                    
+                    <div class="options-grid">
+                        <div class="option-card" onclick="selectOption(this, 'experience', 'beginner')">
+                            <div class="option-title">🟢 Beginner</div>
+                            <div class="option-desc">Less than 1 year of trading experience</div>
+                            <input type="radio" name="experience" value="beginner" class="hidden" required>
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'experience', 'intermediate')">
+                            <div class="option-title">🟡 Intermediate</div>
+                            <div class="option-desc">1-3 years of trading experience</div>
+                            <input type="radio" name="experience" value="intermediate" class="hidden">
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'experience', 'advanced')">
+                            <div class="option-title">🔴 Advanced</div>
+                            <div class="option-desc">More than 3 years of trading experience</div>
+                            <input type="radio" name="experience" value="advanced" class="hidden">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Question 2 -->
+                <div class="question-section hidden" id="question2">
+                    <div class="question-title">
+                        <span class="question-number">2.</span> 
+                        What is your primary investment goal?
+                    </div>
+                    
+                    <div class="options-grid">
+                        <div class="option-card" onclick="selectOption(this, 'goal', 'capital_preservation')">
+                            <div class="option-title">🛡️ Capital Preservation</div>
+                            <div class="option-desc">Protect my capital with minimal risk</div>
+                            <input type="radio" name="goal" value="capital_preservation" class="hidden" required>
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'goal', 'income')">
+                            <div class="option-title">💰 Regular Income</div>
+                            <div class="option-desc">Generate steady monthly income</div>
+                            <input type="radio" name="goal" value="income" class="hidden">
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'goal', 'growth')">
+                            <div class="option-title">📈 Capital Growth</div>
+                            <div class="option-desc">Maximize long-term capital appreciation</div>
+                            <input type="radio" name="goal" value="growth" class="hidden">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Question 3 -->
+                <div class="question-section hidden" id="question3">
+                    <div class="question-title">
+                        <span class="question-number">3.</span> 
+                        How would you react to a 20% portfolio decline?
+                    </div>
+                    
+                    <div class="options-grid">
+                        <div class="option-card" onclick="selectOption(this, 'reaction', 'sell_all')">
+                            <div class="option-title">😰 Sell Immediately</div>
+                            <div class="option-desc">Sell all investments to prevent further loss</div>
+                            <input type="radio" name="reaction" value="sell_all" class="hidden" required>
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'reaction', 'sell_some')">
+                            <div class="option-title">😟 Sell Some</div>
+                            <div class="option-desc">Reduce position to manage risk</div>
+                            <input type="radio" name="reaction" value="sell_some" class="hidden">
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'reaction', 'hold')">
+                            <div class="option-title">😐 Hold Position</div>
+                            <div class="option-desc">Wait for market recovery</div>
+                            <input type="radio" name="reaction" value="hold" class="hidden">
+                        </div>
+                        
+                        <div class="option-card" onclick="selectOption(this, 'reaction', 'buy_more')">
+                            <div class="option-title">😎 Buy More</div>
+                            <div class="option-desc">Add more at lower prices (average down)</div>
+                            <input type="radio" name="reaction" value="buy_more" class="hidden">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="form-actions">
+                    <button type="button" class="btn btn-back" onclick="prevQuestion()" id="backBtn" style="display: none;">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    
+                    <div style="flex: 1;"></div>
+                    
+                    <button type="button" class="btn btn-next" onclick="nextQuestion()" id="nextBtn">
+                        Next <i class="fas fa-arrow-right"></i>
+                    </button>
+                    
+                    <button type="submit" class="btn btn-submit hidden" id="submitBtn">
+                        <i class="fas fa-check-circle"></i> Complete Risk Profile
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        let currentQuestion = 1;
+        const totalQuestions = 3;
+        
+        function selectOption(card, name, value) {
+            // Remove selection from all cards in this question
+            const question = card.closest('.question-section');
+            question.querySelectorAll('.option-card').forEach(c => {
+                c.classList.remove('selected');
+            });
+            
+            // Select this card
+            card.classList.add('selected');
+            
+            // Update radio button
+            const radio = card.querySelector(`input[name="${name}"]`);
+            radio.checked = true;
+            
+            // Enable next button
+            document.getElementById('nextBtn').disabled = false;
+        }
+        
+        function nextQuestion() {
+            // Hide current question
+            document.getElementById(`question${currentQuestion}`).classList.add('hidden');
+            
+            // Show next question
+            currentQuestion++;
+            document.getElementById(`question${currentQuestion}`).classList.remove('hidden');
+            
+            // Update progress
+            updateProgress();
+            
+            // Update buttons
+            document.getElementById('backBtn').style.display = 'block';
+            
+            if (currentQuestion === totalQuestions) {
+                document.getElementById('nextBtn').classList.add('hidden');
+                document.getElementById('submitBtn').classList.remove('hidden');
+            }
+        }
+        
+        function prevQuestion() {
+            // Hide current question
+            document.getElementById(`question${currentQuestion}`).classList.add('hidden');
+            
+            // Show previous question
+            currentQuestion--;
+            document.getElementById(`question${currentQuestion}`).classList.remove('hidden');
+            
+            // Update progress
+            updateProgress();
+            
+            // Update buttons
+            if (currentQuestion === 1) {
+                document.getElementById('backBtn').style.display = 'none';
+            }
+            
+            document.getElementById('nextBtn').classList.remove('hidden');
+            document.getElementById('submitBtn').classList.add('hidden');
+        }
+        
+        function updateProgress() {
+            document.querySelectorAll('.progress-step').forEach((step, index) => {
+                if (index < currentQuestion) {
+                    step.classList.add('active');
+                } else {
+                    step.classList.remove('active');
+                }
+            });
+        }
+        
+        // Initialize
+        document.getElementById('nextBtn').disabled = true;
+        updateProgress();
+    </script>
+</body>
+</html>

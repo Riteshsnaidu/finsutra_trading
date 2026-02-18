@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEBI Client Data - FINSUTRA Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f6fa; color: #333; }
+        .header { background: white; padding: 20px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .logo { color: #4f6cf0; font-size: 24px; font-weight: bold; }
+        .admin-info { display: flex; align-items: center; gap: 15px; }
+        .container { max-width: 1400px; margin: 30px auto; padding: 0 20px; }
+        .nav { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .nav a { padding: 10px 20px; background: white; border-radius: 5px; text-decoration: none; color: #333; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .nav a:hover { background: #4f6cf0; color: white; }
+        .card { background: white; border-radius: 10px; padding: 25px; margin-bottom: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .card h2 { color: #4f6cf0; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        .card h3 { color: #555; margin: 25px 0 15px 0; font-size: 18px; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .info-item { padding: 12px; background: #f8f9fa; border-radius: 8px; }
+        .info-label { font-weight: 600; color: #666; font-size: 13px; }
+        .info-value { font-size: 14px; margin-top: 5px; }
+        .table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        .table th, .table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .table th { background: #f8f9fa; font-weight: 600; color: #555; position: sticky; top: 0; }
+        .sebi-badge { background: #28a745; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .export-btn { background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .export-btn:hover { background: #218838; }
+        .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">FINSUTRA ADMIN - SEBI COMPLIANCE</div>
+        <div class="admin-info">
+            <span>Welcome, {{ admin_name }}</span>
+            <a href="/admin/dashboard" style="color: #4f6cf0; text-decoration: none;">Dashboard</a>
+            <a href="/admin/logout" style="color: #dc3545; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="nav">
+            <a href="/admin/dashboard">← Back to Dashboard</a>
+            <a href="/admin/client/{{ client_code }}">Client Details</a>
+            <a href="/admin/client/{{ client_code }}/export-sebi" class="export-btn">
+                📊 Export SEBI Data (ZIP)
+            </a>
+        </div>
+
+        <!-- Client Basic Info -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Client KYC Information <span class="sebi-badge">SEBI COMPLIANT</span></h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Client Code</div>
+                    <div class="info-value">{{ client[3] }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Full Name</div>
+                    <div class="info-value">{{ client[1] }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Email</div>
+                    <div class="info-value">{{ client[2] }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">PAN Number</div>
+                    <div class="info-value">{{ client[8] }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Aadhaar Number</div>
+                    <div class="info-value">{{ client[9] or 'Not provided' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Phone</div>
+                    <div class="info-value">{{ client[7] or 'Not provided' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Address</div>
+                    <div class="info-value">{{ client[10] or 'Not provided' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Bank Account</div>
+                    <div class="info-value">{{ client[14] or 'Not provided' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Nominee</div>
+                    <div class="info-value">{{ client[17] or 'Not provided' }} ({{ client[18] or 'N/A' }})</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trading Activities -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Trading Activities (Last 5 Years) <span class="sebi-badge">AUDIT TRAIL</span></h2>
+                <div>Total Records: {{ activities|length }}</div>
+            </div>
+            {% if activities %}
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Activity Type</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>PnL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for act in activities %}
+                        <tr>
+                            <td>{{ act[7] }}</td>
+                            <td>{{ act[2] }}</td>
+                            <td>{{ act[3] }}</td>
+                            <td>₹{{ "%.2f"|format(act[5]) if act[5] else '0.00' }}</td>
+                            <td style="color: {% if act[4] >= 0 %}#28a745{% else %}#dc3545{% endif %};">
+                                ₹{{ "%.2f"|format(act[4]) if act[4] else '0.00' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No trading activities recorded</p>
+            {% endif %}
+        </div>
+
+        <!-- Orders -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Order History (Last 5 Years) <span class="sebi-badge">SEBI REQUIRED</span></h2>
+                <div>Total Orders: {{ orders|length }}</div>
+            </div>
+            {% if orders %}
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Symbol</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>{{ order[2] }}</td>
+                            <td>{{ order[3] }}</td>
+                            <td>{{ order[4] }}</td>
+                            <td>{{ order[5] }}</td>
+                            <td>₹{{ "%.2f"|format(order[6]) }}</td>
+                            <td>{{ order[7] }}</td>
+                            <td>{{ order[8] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No orders recorded</p>
+            {% endif %}
+        </div>
+
+        <!-- Fees and Charges -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Fees & Charges <span class="sebi-badge">TRANSPARENCY</span></h2>
+                <div>Total Records: {{ fees|length }}</div>
+            </div>
+            {% if fees %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Fee Type</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                        <th>Tax</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fee in fees %}
+                    <tr>
+                        <td>{{ fee[2] }}</td>
+                        <td>{{ fee[3] }}</td>
+                        <td>₹{{ "%.2f"|format(fee[4]) }}</td>
+                        <td>₹{{ "%.2f"|format(fee[7]) }}</td>
+                        <td>₹{{ "%.2f"|format(fee[8]) }}</td>
+                        <td>{{ fee[9] }}</td>
+                        <td>{{ fee[10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No fees recorded</p>
+            {% endif %}
+        </div>
+
+        <!-- Advisory Records -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Investment Advisory <span class="sebi-badge">COMPLIANCE</span></h2>
+                <div>Total Records: {{ advisory|length }}</div>
+            </div>
+            {% if advisory %}
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Advisor</th>
+                            <th>Advice Type</th>
+                            <th>Recommendation</th>
+                            <th>Risk Disclosure</th>
+                            <th>Client Consent</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for advice in advisory %}
+                        <tr>
+                            <td>{{ advice[2] }}</td>
+                            <td>{{ advice[3] }}</td>
+                            <td>{{ advice[5] }}</td>
+                            <td>{{ advice[4][:50] }}...</td>
+                            <td>{% if advice[8] %}✅ Yes{% else %}❌ No{% endif %}</td>
+                            <td>{{ advice[7] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No advisory records</p>
+            {% endif %}
+        </div>
+
+        <!-- Portfolio Snapshots -->
+        <div class="card">
+            <div class="section-title">
+                <h2>Portfolio Snapshots (Last 5 Years) <span class="sebi-badge">DAILY RECORDS</span></h2>
+                <div>Total Snapshots: {{ portfolio_snapshots|length }}</div>
+            </div>
+            {% if portfolio_snapshots %}
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Total Value</th>
+                            <th>Cash Balance</th>
+                            <th>Holdings Value</th>
+                            <th>PnL Today</th>
+                            <th>PnL Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for snapshot in portfolio_snapshots %}
+                        <tr>
+                            <td>{{ snapshot[7] }}</td>
+                            <td>₹{{ "%.2f"|format(snapshot[2]) }}</td>
+                            <td>₹{{ "%.2f"|format(snapshot[3]) }}</td>
+                            <td>₹{{ "%.2f"|format(snapshot[4]) }}</td>
+                            <td style="color: {% if snapshot[5] >= 0 %}#28a745{% else %}#dc3545{% endif %};">
+                                ₹{{ "%.2f"|format(snapshot[5]) }}
+                            </td>
+                            <td style="color: {% if snapshot[6] >= 0 %}#28a745{% else %}#dc3545{% endif %};">
+                                ₹{{ "%.2f"|format(snapshot[6]) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No portfolio snapshots available</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

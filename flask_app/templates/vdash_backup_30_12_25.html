@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Trading Dashboard - Finsutra</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        :root {
+            --virtual-primary: #17a2b8;
+            --virtual-secondary: #20c997;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            color: #333;
+            transition: background 0.3s;
+            padding-bottom: 80px;
+        }
+
+        .desktop-dark-mode-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            margin-left: 1rem;
+            border: none;
+        }
+
+        .desktop-dark-mode-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .desktop-dark-mode-toggle span {
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .virtual-header {
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            color: white;
+            padding: 1.5rem 0;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stats-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .unit-badge {
+            background: rgba(23, 162, 184, 0.1);
+            color: var(--virtual-primary);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .ai-status {
+            background: linear-gradient(90deg, #6f42c1, #6610f2);
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+
+        .position-card {
+            background: white;
+            border-left: 4px solid #28a745;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .position-card.loss {
+            border-left-color: #dc3545;
+        }
+
+        .btn-virtual {
+            background: linear-gradient(90deg, var(--virtual-primary), var(--virtual-secondary));
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-virtual:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(23, 162, 184, 0.3);
+        }
+
+        .bot-status-running {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        /* MOBILE BOTTOM MENU */
+        .mobile-bottom-menu {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(45, 55, 72, 0.95);
+            z-index: 1000;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+        }
+
+        .mobile-menu-item {
+            flex: 1;
+            text-align: center;
+            padding: 0.85rem 0.25rem;
+            color: rgba(255, 255, 255, 0.85);
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mobile-menu-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #17a2b8, #20c997);
+            transition: width 0.3s ease;
+        }
+
+        .mobile-menu-item:hover,
+        .mobile-menu-item.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .mobile-menu-item.active::before {
+            width: 80%;
+        }
+
+        .mobile-menu-item i {
+            font-size: 1.3rem;
+            margin-bottom: 0.35rem;
+            transition: transform 0.3s ease;
+        }
+
+        .mobile-menu-item:hover i {
+            transform: translateY(-2px);
+        }
+
+        .mobile-menu-item span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .mobile-menu-item.dark-mode-item.active { color: #ffd700; }
+        .mobile-menu-item.dark-mode-item.active::before { background: #ffd700; }
+        .mobile-menu-item.logout-item { color: #ff6b6b; background: rgba(220, 53, 69, 0.1); }
+        .mobile-menu-item.logout-item:hover { background: rgba(220, 53, 69, 0.2); color: #ff8787; }
+        .mobile-menu-item.logout-item::before { background: #dc3545; }
+
+        /* DARK MODE */
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            color: #e2e8f0;
+        }
+
+        body.dark-mode .virtual-header { background: linear-gradient(90deg, #1a202c, #2d3748); }
+        body.dark-mode .stats-card, body.dark-mode .card { background: #2d3748; color: #e2e8f0; border-color: #4a5568; }
+        body.dark-mode .alert { background: #2d3748; color: #e2e8f0; border-color: #4a5568; }
+        body.dark-mode .form-control { background: #4a5568; color: #e2e8f0; border-color: #6c757d; }
+        body.dark-mode .btn-outline-secondary, body.dark-mode .btn-outline-success,
+        body.dark-mode .btn-outline-danger { color: #e2e8f0; border-color: #6c757d; }
+        body.dark-mode .mobile-bottom-menu { background: rgba(26, 32, 44, 0.95); border-top-color: rgba(255, 255, 255, 0.1); }
+        body.dark-mode .desktop-dark-mode-toggle { background: rgba(255, 255, 255, 0.3); }
+        body.dark-mode .position-card { background: #2d3748; }
+        body.dark-mode .ai-status { background: linear-gradient(90deg, #4a2d8a, #4a0fb5); }
+        body.dark-mode .text-muted { color: #a0aec0 !important; }
+        body.dark-mode .unit-badge { background: rgba(23, 162, 184, 0.2); color: #90e0ef; }
+        body.dark-mode .table { color: #e2e8f0; }
+        body.dark-mode .table-light { background-color: #4a5568; }
+        body.dark-mode .table-secondary { background-color: #2d3748; }
+
+        /* RESPONSIVE */
+        @media (max-width: 992px) {
+            body { padding-bottom: 80px; }
+            .mobile-bottom-menu { display: flex; }
+            .desktop-dark-mode-toggle { display: none !important; }
+            .virtual-header { padding: 1rem 0; border-radius: 0 0 15px 15px; }
+            .container { padding: 0.75rem; }
+            .stats-card { padding: 1rem; }
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-item { padding: 0.7rem 0.2rem; }
+            .mobile-menu-item i { font-size: 1.2rem; }
+            .mobile-menu-item span { font-size: 0.7rem; }
+            .ai-status { padding: 0.75rem; margin: 0.75rem 0; }
+            .stats-icon { width: 50px; height: 50px; font-size: 1.5rem; }
+        }
+
+        @media (max-width: 576px) {
+            .mobile-menu-item span { font-size: 0.65rem; }
+            .mobile-menu-item i { font-size: 1.1rem; }
+            h2 { font-size: 1.5rem; }
+            .stats-icon { width: 45px; height: 45px; font-size: 1.3rem; }
+        }
+
+        @media (min-width: 993px) {
+            .mobile-bottom-menu { display: none !important; }
+            .desktop-dark-mode-toggle { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="virtual-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1"><i class="fas fa-vr-cardboard me-2"></i>Virtual Trading Dashboard</h2>
+                    <p class="mb-0 opacity-75">Practice trading with virtual money</p>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="text-end me-3">
+                        <div class="unit-badge d-inline-block">
+                            <i class="fas fa-cubes me-1"></i>{{ trading_units or 1 }} Unit(s)
+                        </div>
+                        <br>
+                        <small class="opacity-75">Client: {{ client_code }}</small>
+                    </div>
+                    <button class="desktop-dark-mode-toggle" id="desktopDarkModeToggle">
+                        <span><i class="fas fa-moon me-2"></i> Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-4">
+        <!-- Stats Row -->
+        <div class="row">
+            <div class="col-md-3"><div class="stats-card">
+                <div class="stats-icon" style="background: rgba(23, 162, 184, 0.1); color: var(--virtual-primary);"><i class="fas fa-wallet"></i></div>
+                <h5>Virtual Balance</h5>
+                <h3 class="text-info" id="virtualBalance">₹10,00,000</h3>
+                <small class="text-muted">Total Practice Capital</small>
+            </div></div>
+
+            <div class="col-md-3"><div class="stats-card">
+                <div class="stats-icon" style="background: rgba(40, 167, 69, 0.1); color: #28a745;"><i class="fas fa-cubes"></i></div>
+                <h5>Trading Units</h5>
+                <h3 class="text-success">{{ trading_units or 1 }}</h3>
+                <div class="d-flex align-items-center justify-content-between">
+                    <small class="text-muted">Active Units</small>
+                    <a href="/client/virtual-unit-selection" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit me-1"></i>Change</a>
+                </div>
+            </div></div>
+
+            <div class="col-md-3"><div class="stats-card">
+                <div class="stats-icon" style="background: rgba(255, 193, 7, 0.1); color: #ffc107;"><i class="fas fa-chart-line"></i></div>
+                <h5>Current P&L</h5>
+                <h3 class="text-warning" id="currentPnl">₹0</h3>
+                <small class="text-muted" id="pnlStatus">No active positions</small>
+            </div></div>
+
+            <div class="col-md-3"><div class="stats-card">
+                <div class="stats-icon" style="background: rgba(108, 117, 125, 0.1); color: #6c757d;"><i class="fas fa-robot"></i></div>
+                <h5>Bot Status</h5>
+                <h3 class="text-secondary" id="botStatusText">LOADING...</h3>
+                <small class="text-muted" id="botStatusDetail">Checking bot status...</small>
+            </div></div>
+        </div>
+
+        <!-- AI Status & Controls -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="ai-status">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-1"><i class="fas fa-robot me-2"></i>🤖 AI Bot Status</h4>
+                            <p class="mb-0" id="aiStatusMessage">Bot is stopped. Start to begin virtual trading.</p>
+                        </div>
+                        <div><span class="badge bg-secondary fs-6" id="marketStatus">⏳ Checking...</span></div>
+                    </div>
+                </div>
+
+                <!-- Active Positions (Masked View) -->
+                <div class="card mt-3">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-list-ul me-2"></i>Active Positions (Masked View)</h5>
+                        <div>
+                            <button class="btn btn-sm btn-outline-success me-2" id="refreshBtn">
+                                <i class="fas fa-sync-alt me-1"></i>Refresh
+                            </button>
+                            <span class="badge bg-info" id="positionsCount">0 positions</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Position Summary -->
+                        <div class="row mb-3" id="positionSummary">
+                            <div class="col-md-12">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-box-open me-2"></i>
+                                    <strong>No Active Positions</strong>
+                                    <p class="mb-0">AI bot is scanning for optimal entry signals...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Positions Table (Hidden when no positions) -->
+                        <div class="table-responsive d-none" id="positionsTable">
+                            <table class="table table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>LEG</th>
+                                        <th>TYPE</th>
+                                        <th>OPTION</th>
+                                        <th>STRIKE</th>
+                                        <th>PREMIUM</th>
+                                        <th>SYMBOL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="positionsTableBody">
+                                    <!-- Filled by JavaScript -->
+                                </tbody>
+                            </table>
+
+                            <!-- Position Summary Cards -->
+                            <div class="row mt-3">
+                                <div class="col-md-12">
+                                    <div class="card border-primary">
+                                        <div class="card-body p-3">
+                                            <h6 class="card-title text-primary">
+                                                <i class="fas fa-chart-bar me-2"></i>Position Summary
+                                            </h6>
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <small class="text-muted">Total MTM</small><br>
+                                                    <span class="fs-5" id="totalPnl">₹0</span>
+                                                </div>
+                                                <div class="col-6">
+                                                    <small class="text-muted">Positions</small><br>
+                                                    <span class="fs-5 text-info" id="positionsCountDisplay">0</span>
+                                                </div>
+                                            </div>
+                                            <div class="row mt-2">
+                                                <div class="col-6">
+                                                    <small class="text-muted">Entry NIFTY</small><br>
+                                                    <span id="entryNifty">-</span>
+                                                </div>
+                                                <div class="col-6">
+                                                    <small class="text-muted">Last Updated</small><br>
+                                                    <span id="lastUpdated">-</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Monitoring Status (Smart Messages) -->
+                <div class="card mt-3">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="fas fa-brain me-2"></i>AI Monitoring Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center py-4">
+                            <div class="mb-4">
+                                <i class="fas fa-robot fa-4x text-primary mb-3" id="botIcon"></i>
+                                <h5 class="text-primary" id="aiStatusTitle">AI Bot is Stopped</h5>
+                            </div>
+                            <div class="row text-center">
+                                <div class="col-12 mb-3">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <i class="fas fa-chart-line fa-2x text-info me-3"></i>
+                                        <div class="text-start">
+                                            <strong>Current NIFTY:</strong><br>
+                                            <span class="fs-4 text-info" id="niftyPrice">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <p class="text-muted mb-2" id="monitoringMessage">
+                                        Bot is stopped. Start the bot to begin monitoring.
+                                    </p>
+                                    <small class="text-muted">
+                                        Last scanned: <span id="lastCheckTime">-</span>
+                                        <button class="btn btn-sm btn-outline-secondary ms-2" onclick="checkMarketNow()">
+                                            <i class="fas fa-redo"></i> Check Now
+                                        </button>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Trading Controls -->
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Trading Controls</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2 mb-3">
+                            <button class="btn btn-virtual" onclick="startBot()" id="startBotBtn">
+                                <i class="fas fa-play me-2"></i>Start AI Bot
+                            </button>
+                            <button class="btn btn-outline-danger" onclick="emergencyExit()" id="emergencyBtn" disabled>
+                                <i class="fas fa-skull-crossbones me-2"></i>Emergency Exit
+                            </button>
+                        </div>
+
+                        <!-- Manual Close Position Button -->
+                        <div class="d-grid gap-2 mb-3">
+                            <button class="btn btn-warning" onclick="manualClosePosition()" id="manualExitBtn" style="display: none;">
+                                <i class="fas fa-door-closed me-2"></i>Close Open Position
+                            </button>
+                        </div>
+
+                        <hr>
+                        <h6><i class="fas fa-info-circle me-2"></i>Live Status</h6>
+                        <div class="alert alert-light">
+                            <div class="d-flex justify-content-between mb-1"><span>Bot:</span><span class="badge bg-secondary" id="liveBotStatus">Stopped</span></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Market:</span><span class="badge bg-secondary" id="liveMarketStatus">Checking</span></div>
+                            <div class="d-flex justify-content-between"><span>Position:</span><span class="badge bg-secondary" id="livePositionStatus">None</span></div>
+                        </div>
+                        <hr>
+                        <h6><i class="fas fa-link me-2"></i>Quick Links</h6>
+                        <div class="d-grid gap-2">
+                            <a href="/client/dashboard" class="btn btn-outline-secondary"><i class="fas fa-tachometer-alt me-2"></i>Main Dashboard</a>
+                            <a href="javascript:void(0);" class="btn btn-outline-dark logout-item" onclick="logoutConfirm()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trading Hours -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6><i class="fas fa-clock me-2"></i>Trading Hours</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><i class="fas fa-check text-success me-2"></i>Pre-Open: 9:00 AM - 9:15 AM</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Normal: 9:15 AM - 3:30 PM</li>
+                            <li><i class="fas fa-times text-danger me-2"></i>Closed: 3:30 PM - 9:00 AM</li>
+                        </ul>
+                        <div class="mt-3"><small class="text-muted">Current: <span id="currentTime">Loading...</span></small></div>
+                    </div>
+                </div>
+
+                <!-- Recent Trades -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6><i class="fas fa-history me-2"></i>Recent Virtual Trades</h6>
+                        <div id="recentTrades"><div class="text-center py-2"><small class="text-muted">No trades yet</small></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle me-2"></i>Virtual Trading Information</h6>
+                    <p class="mb-2">This is a <strong>practice account</strong> with ₹10,00,000 virtual balance. No real money is involved.</p>
+                    <p class="mb-0">AI bot trades automatically based on market conditions (AI approval).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Menu -->
+    <div class="mobile-bottom-menu" id="mobileBottomMenu">
+        <a href="/client/dashboard" class="mobile-menu-item"><i class="fas fa-home"></i><span>Dashboard</span></a>
+        <a href="/client/broker-setup" class="mobile-menu-item"><i class="fas fa-bolt"></i><span>Real Dashboard</span></a>
+        <a href="/client/virtual_dashboard" class="mobile-menu-item active"><i class="fas fa-desktop"></i><span>Virtual Dashboard</span></a>
+        <a href="javascript:void(0);" class="mobile-menu-item dark-mode-item" id="mobileDarkModeToggle"><i class="fas fa-moon"></i><span>Dark Mode</span></a>
+        <a href="javascript:void(0);" class="mobile-menu-item logout-item" onclick="logoutConfirm()"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+    </div>
+
+    <!-- Toast -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="liveToast" class="toast" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle"><i class="fas fa-bell text-primary me-2"></i>Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastBody">Virtual trading system ready!</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    let botInterval = null;
+    const clientCode = "{{ client_code }}";
+
+
+
+    // Bot status storage key
+    const BOT_STATUS_KEY = `bot_status_${clientCode}`;
+    let positionRefreshInterval = null;
+
+    // ============== HELPER FUNCTIONS ==============
+
+    // Mask strike price (show first 3 digits, mask last 3)
+        // Mask strike price (show first 2 digits, mask last 3)
+        function maskStrike(strike) {
+            if (!strike) return '26XXX';
+            const str = strike.toString();
+
+            // Example: 26000 -> 26XXX
+            // Example: 25750 -> 25XXX
+            // Example: 26350 -> 26XXX
+
+            if (str.length >= 5) {
+                // Show first 2 digits, mask rest
+                return str.substring(0, 2) + 'XXX';
+            }
+
+            return str;
+        }
+
+    function showToast(title, message, type = 'info') {
+        const toastTitle = document.getElementById('toastTitle');
+        const toastBody = document.getElementById('toastBody');
+        const toastEl = document.getElementById('liveToast');
+        let icon = 'fas fa-bell';
+        if (type === 'success') icon = 'fas fa-check-circle text-success';
+        if (type === 'error') icon = 'fas fa-exclamation-circle text-danger';
+        if (type === 'warning') icon = 'fas fa-exclamation-triangle text-warning';
+        toastTitle.innerHTML = `<i class="${icon} me-2"></i>${title}`;
+        toastBody.textContent = message;
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
+    }
+
+    // ============== POSITION FUNCTIONS ==============
+
+    // Fetch position state from state.json
+    async function fetchPositionState() {
+        try {
+            const response = await fetch(`/client/api/${clientCode}/get-position-state`);
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log("Position state loaded:", data);
+            return data;
+
+        } catch (error) {
+            console.error('Error fetching position state:', error);
+            return {
+                position_open: false,
+                error: error.message
+            };
+        }
+    }
+
+    // Update positions table with state.json data
+    function updatePositionsTable(state) {
+        const tableBody = document.getElementById('positionsTableBody');
+        const positionSummary = document.getElementById('positionSummary');
+        const positionsTable = document.getElementById('positionsTable');
+        const positionsCount = document.getElementById('positionsCount');
+        const currentPnl = document.getElementById('currentPnl');
+        const pnlStatus = document.getElementById('pnlStatus');
+
+        if (!state || !state.position_open) {
+            // No positions
+            positionSummary.innerHTML = `
+                <div class="col-md-12">
+                    <div class="alert alert-info">
+                        <i class="fas fa-box-open me-2"></i>
+                        <strong>No Active Positions</strong>
+                        <p class="mb-0">AI bot is scanning for optimal entry signals...</p>
+                    </div>
+                </div>
+            `;
+            positionsTable.classList.add('d-none');
+            positionsCount.textContent = '0 positions';
+            currentPnl.textContent = '₹0';
+            currentPnl.className = 'text-warning';
+            pnlStatus.textContent = 'No active positions';
+            document.getElementById('livePositionStatus').textContent = 'None';
+            document.getElementById('livePositionStatus').className = 'badge bg-secondary';
+            return;
+        }
+
+        // Has positions - show table
+        positionSummary.classList.add('d-none');
+        positionsTable.classList.remove('d-none');
+        positionsCount.textContent = '4 positions';
+
+        // Create 4 legs for the Iron Condor strategy
+        const legs = [
+            {
+                leg: 1,
+                type: 'BUY',
+                option_type: 'CE',
+                strike: state.buy_ce_strike,
+                premium: state.buy_ce_premium,
+                symbol: 'NIFTY'
+            },
+            {
+                leg: 2,
+                type: 'BUY',
+                option_type: 'PE',
+                strike: state.buy_pe_strike,
+                premium: state.buy_pe_premium,
+                symbol: 'NIFTY'
+            },
+            {
+                leg: 3,
+                type: 'SELL',
+                option_type: 'CE',
+                strike: state.short_ce_strike,
+                premium: state.sell_ce_premium,
+                symbol: 'NIFTY'
+            },
+            {
+                leg: 4,
+                type: 'SELL',
+                option_type: 'PE',
+                strike: state.short_pe_strike,
+                premium: state.sell_pe_premium,
+                symbol: 'NIFTY'
+            }
+        ];
+
+        // Clear and populate table
+        tableBody.innerHTML = '';
+
+        legs.forEach(position => {
+            const typeClass = position.type === 'BUY' ? 'bg-success' : 'bg-danger';
+            const optionClass = position.option_type === 'CE' ? 'text-primary' : 'text-warning';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${position.leg}</strong></td>
+                <td><span class="badge ${typeClass}">${position.type}</span></td>
+                <td><span class="${optionClass}">${position.option_type}</span></td>
+                <td><strong>${maskStrike(position.strike)}</strong></td>
+                <td>₹XXX.XX</td>
+                <td><small>${position.symbol}</small></td>
+            `;
+            tableBody.appendChild(row);
+        });
+
+        // Update MTM in Current P&L card
+        const mtm = state.current_mtm || 0;
+        const mtmFormatted = Math.abs(mtm).toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        if (mtm > 0) {
+            currentPnl.textContent = `+₹${mtmFormatted}`;
+            currentPnl.className = 'text-success';
+            pnlStatus.textContent = 'In profit';
+        } else if (mtm < 0) {
+            currentPnl.textContent = `-₹${mtmFormatted}`;
+            currentPnl.className = 'text-danger';
+            pnlStatus.textContent = 'In loss';
+        } else {
+            currentPnl.textContent = `₹${mtmFormatted}`;
+            currentPnl.className = 'text-warning';
+            pnlStatus.textContent = 'Flat';
+        }
+
+        // Update position summary
+        document.getElementById('positionsCountDisplay').textContent = '4';
+        document.getElementById('totalPnl').textContent = mtm >= 0 ? `₹${mtmFormatted}` : `-₹${mtmFormatted}`;
+        document.getElementById('totalPnl').className = mtm >= 0 ? 'fs-5 text-success' : 'fs-5 text-danger';
+
+        if (state.entry_nifty) {
+            document.getElementById('entryNifty').textContent = state.entry_nifty.toFixed(2);
+        }
+
+        if (state.updated_at) {
+            const updatedTime = new Date(state.updated_at).toLocaleTimeString('en-IN', { 
+                hour12: false 
+            });
+            document.getElementById('lastUpdated').textContent = updatedTime;
+        }
+
+        // Update live status
+        document.getElementById('livePositionStatus').textContent = 'Active';
+        document.getElementById('livePositionStatus').className = 'badge bg-success';
+    }
+
+    // Manual refresh function
+    function refreshPositions() {
+        const btn = document.getElementById('refreshBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Refreshing';
+            btn.disabled = true;
+        }
+
+        fetchPositionState()
+            .then(state => {
+                updatePositionsTable(state);
+                showToast('Refreshed', '✅ Positions refreshed', 'success');
+            })
+            .catch(error => {
+                console.error('Refresh error:', error);
+                showToast('Error', '❌ Failed to refresh positions', 'error');
+            })
+            .finally(() => {
+                if (btn) {
+                    btn.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Refresh';
+                    btn.disabled = false;
+                }
+            });
+    }
+
+    // Auto-refresh every 30 seconds
+    function startPositionAutoRefresh() {
+        if (positionRefreshInterval) clearInterval(positionRefreshInterval);
+
+        positionRefreshInterval = setInterval(async () => {
+            console.log('Auto-refreshing positions...');
+            const state = await fetchPositionState();
+            updatePositionsTable(state);
+        }, 30000);
+    }
+
+    function stopPositionAutoRefresh() {
+        if (positionRefreshInterval) {
+            clearInterval(positionRefreshInterval);
+            positionRefreshInterval = null;
+        }
+    }
+
+    // ============== BOT FUNCTIONS ==============
+
+    function checkMarketOpen() {
+        const now = new Date();
+        const day = now.getDay(); // 0 = Sunday, 6 = Saturday
+        const hours = now.getHours();
+        const minutes = now.getMinutes();
+
+        // Check if it's a weekend
+        if (day === 0 || day === 6) {
+            return false;
+        }
+
+        // Check market hours (Monday to Friday, 9:00 AM to 3:30 PM)
+        if ((hours > 9 || (hours === 9 && minutes >= 0)) && (hours < 15 || (hours === 15 && minutes <= 30))) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-IN', { hour12: false });
+
+        // Check if market is open
+        const isMarketOpen = checkMarketOpen();
+        const marketStatus = document.getElementById('marketStatus');
+        const liveMarketStatus = document.getElementById('liveMarketStatus');
+
+        if (isMarketOpen) {
+            marketStatus.innerHTML = '✅ Market Open';
+            marketStatus.className = 'badge bg-success fs-6';
+            liveMarketStatus.textContent = 'Open';
+            liveMarketStatus.className = 'badge bg-success';
+        } else {
+            marketStatus.innerHTML = '❌ Market Closed';
+            marketStatus.className = 'badge bg-danger fs-6';
+            liveMarketStatus.textContent = 'Closed';
+            liveMarketStatus.className = 'badge bg-danger';
+        }
+
+        // Update monitoring message based on bot and market status
+        updateMonitoringMessage();
+    }
+
+    function updateMonitoringMessage() {
+        const botRunning = getBotStatus();
+        const isMarketOpen = checkMarketOpen();
+        const botIcon = document.getElementById('botIcon');
+        const aiStatusTitle = document.getElementById('aiStatusTitle');
+        const monitoringMessage = document.getElementById('monitoringMessage');
+        const aiStatusMessage = document.getElementById('aiStatusMessage');
+
+        if (botRunning) {
+            if (isMarketOpen) {
+                aiStatusTitle.textContent = 'AI Bot is Actively Monitoring';
+                monitoringMessage.textContent = '🔍 Analyzing market volatility, trends & optimal entry signals...';
+                aiStatusMessage.textContent = '🤖 Bot running - Checking entry conditions...';
+                botIcon.className = 'fas fa-robot fa-4x text-primary bot-status-running mb-3';
+            } else {
+                aiStatusTitle.textContent = 'AI Bot is Waiting';
+                monitoringMessage.textContent = '⏳ Market is closed. Bot will resume monitoring when market opens.';
+                aiStatusMessage.textContent = '🤖 Bot active but market is closed.';
+                botIcon.className = 'fas fa-robot fa-4x text-secondary mb-3';
+            }
+        } else {
+            aiStatusTitle.textContent = 'AI Bot is Stopped';
+            botIcon.className = 'fas fa-robot fa-4x text-primary mb-3';
+
+            if (isMarketOpen) {
+                monitoringMessage.textContent = 'Bot is stopped. Market is open. Click "Start AI Bot" to begin virtual trading.';
+                aiStatusMessage.textContent = 'Bot is stopped. Market is open - Start bot to trade.';
+            } else {
+                monitoringMessage.textContent = 'Bot is stopped. Market is also closed.';
+                aiStatusMessage.textContent = 'Bot is stopped. Market is closed.';
+            }
+        }
+    }
+
+    // Get bot status from session OR local storage
+    function getBotStatus() {
+        // ✅ FIRST CHECK: Session variable from backend (MOST IMPORTANT)
+        const sessionBotStatus = "{{ bot_active|lower }}" === "true";
+        console.log("📊 Bot status from session:", sessionBotStatus, " | Raw value: '{{ bot_active }}'");
+
+        // ✅ SECOND CHECK: Local storage (backward compatibility)
+        const storageStatus = localStorage.getItem(BOT_STATUS_KEY);
+        const storageBotStatus = storageStatus === 'running';
+        console.log("💾 Bot status from localStorage:", storageBotStatus);
+
+        // Priority: Session > Local Storage
+        if (sessionBotStatus !== undefined && sessionBotStatus !== null) {
+            console.log("🎯 Using session bot status:", sessionBotStatus);
+            return sessionBotStatus;
+        }
+
+        if (storageStatus !== null) {
+            console.log("🔄 Using localStorage bot status:", storageBotStatus);
+            return storageBotStatus;
+        }
+
+        // Default: stopped
+        console.log("⚫ Default bot status: false (stopped)");
+        return false;
+    }
+
+    // Save bot status to local storage
+    function setBotStatus(isRunning) {
+        localStorage.setItem(BOT_STATUS_KEY, isRunning ? 'running' : 'stopped');
+        localStorage.setItem(`${BOT_STATUS_KEY}_timestamp`, new Date().toISOString());
+    }
+
+    // Update UI based on bot status
+    function updateUIForBotState(isRunning) {
+        console.log("🎨 Updating UI for bot state:", isRunning, " | Client:", clientCode);
+
+        const startBtn = document.getElementById('startBotBtn');
+        const emergencyBtn = document.getElementById('emergencyBtn');
+        const manualExitBtn = document.getElementById('manualExitBtn');
+
+        if (isRunning) {
+            // RUNNING STATE
+            console.log("🟢 Setting UI to RUNNING state");
+            document.getElementById('botStatusText').textContent = 'RUNNING';
+            document.getElementById('botStatusText').className = 'text-success bot-status-running';
+            document.getElementById('botStatusDetail').textContent = 'Monitoring market conditions';
+            document.getElementById('liveBotStatus').textContent = 'Running';
+            document.getElementById('liveBotStatus').className = 'badge bg-success';
+
+            // Update buttons
+            if (startBtn) {
+                startBtn.style.display = 'none';
+                console.log("❌ Start button hidden");
+            }
+
+            // Emergency button show karo
+            if (emergencyBtn) {
+                emergencyBtn.style.display = 'block';
+                emergencyBtn.disabled = false;
+                console.log("🟡 Emergency button shown");
+            }
+
+            // Start bot monitoring
+            console.log("🚀 Starting bot monitoring...");
+            startBotMonitoring();
+
+        } else {
+            // STOPPED STATE
+            console.log("🔴 Setting UI to STOPPED state");
+            document.getElementById('botStatusText').textContent = 'STOPPED';
+            document.getElementById('botStatusText').className = 'text-secondary';
+            document.getElementById('botStatusDetail').textContent = 'Click Start to begin';
+            document.getElementById('liveBotStatus').textContent = 'Stopped';
+            document.getElementById('liveBotStatus').className = 'badge bg-secondary';
+
+            // Update buttons
+            if (startBtn) {
+                startBtn.style.display = 'block';
+                startBtn.disabled = false;
+                startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start AI Bot';
+                console.log("✅ Start button shown");
+            }
+
+            if (emergencyBtn) {
+                emergencyBtn.style.display = 'none';
+                emergencyBtn.disabled = true;
+                console.log("❌ Emergency button hidden");
+            }
+
+            if (manualExitBtn) {
+                manualExitBtn.style.display = 'none';
+                manualExitBtn.disabled = true;
+                console.log("❌ Manual exit button hidden");
+            }
+
+            // Stop any running interval
+            if (botInterval) {
+                clearInterval(botInterval);
+                botInterval = null;
+                console.log("⏹️ Bot interval cleared");
+            }
+        }
+
+        // Update monitoring message
+        updateMonitoringMessage();
+    }
+
+    function startBot() {
+        const startBtn = document.getElementById('startBotBtn');
+        if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Starting...';
+        }
+
+        document.getElementById('aiStatusMessage').textContent = "🚀 Starting AI bot...";
+
+        // 1. First save status to local storage (for immediate UI update)
+        setBotStatus(true);
+        updateUIForBotState(true);
+
+        // 2. Refresh positions
+        refreshPositions();
+
+        // 3. Then call backend API to start bot
+        fetch(`/client/api/${clientCode}/auto-start-bot`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' } 
+        })
+        .then(r => {
+            if (!r.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return r.json();
+        })
+        .then(data => {
+            console.log("Start bot response:", data);
+            showToast('Success', '✅ AI Bot started successfully!', 'success');
+        })
+        .catch(err => {
+            console.error('Failed to start bot via API:', err);
+            showToast('Warning', '⚠️ Bot started locally but API call failed', 'warning');
+        });
+    }
+
+    function startBotMonitoring() {
+        if (botInterval) clearInterval(botInterval);
+
+        // Refresh positions immediately
+        refreshPositions();
+
+        // Update NIFTY price
+        updateBotMonitoring();
+
+        // Auto-refresh every 30 seconds
+        botInterval = setInterval(() => {
+            refreshPositions();
+            updateBotMonitoring();
+        }, 30000);
+    }
+
+    function updateBotMonitoring() {
+        // Update NIFTY price
+        const fakeNiftyPrice = 22400 + Math.floor(Math.random() * 500 - 250);
+        document.getElementById('niftyPrice').textContent = `₹${fakeNiftyPrice.toLocaleString('en-IN')}`;
+        document.getElementById('lastCheckTime').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+
+        // Update monitoring message
+        updateMonitoringMessage();
+    }
+
+    function emergencyExit() {
+        if (confirm('⚠️ Are you sure you want to EMERGENCY EXIT all positions?')) {
+            // 1. First stop status in local storage
+            setBotStatus(false);
+            updateUIForBotState(false);
+
+            // 2. Clear positions display
+            const state = {
+                position_open: false,
+                current_mtm: 0,
+                message: "Positions closed via emergency exit"
+            };
+            updatePositionsTable(state);
+
+            // 3. Then call backend API to stop bot
+            fetch(`/client/api/${clientCode}/stop-bot`, { method: 'POST' })
+            .then(r => {
+                if (!r.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return r.json();
+            })
+            .then(() => {
+                showToast('Emergency Exit', '🛑 All positions closed', 'warning');
+            })
+            .catch(() => {
+                showToast('Warning', '⚠️ Emergency exit locally but API call failed', 'warning');
+            });
+        }
+    }
+
+    function checkMarketNow() {
+        document.getElementById('lastCheckTime').textContent = 'Checking...';
+
+        // Manual market check
+        const fakeNiftyPrice = 22400 + Math.floor(Math.random() * 200 - 100);
+        document.getElementById('niftyPrice').textContent = `₹${fakeNiftyPrice.toLocaleString('en-IN')}`;
+        document.getElementById('lastCheckTime').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+
+        // Refresh positions if bot is running
+        if (getBotStatus()) {
+            refreshPositions();
+        }
+
+        showToast('Market Check', '🔍 Market conditions updated', 'info');
+    }
+
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        const isDark = document.body.classList.contains('dark-mode');
+        const desktopIcon = document.querySelector('#desktopDarkModeToggle i');
+        const desktopSpan = document.querySelector('#desktopDarkModeToggle span');
+        const mobileIcon = document.querySelector('#mobileDarkModeToggle i');
+        const mobileSpan = document.querySelector('#mobileDarkModeToggle span');
+        const mobileItem = document.getElementById('mobileDarkModeToggle');
+
+        if (isDark) {
+            desktopIcon.className = 'fas fa-sun me-2';
+            desktopSpan.innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+            mobileIcon.className = 'fas fa-sun';
+            mobileSpan.textContent = 'Light Mode';
+            mobileItem.classList.add('active');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            desktopIcon.className = 'fas fa-moon me-2';
+            desktopSpan.innerHTML = '<i class="fas fa-moon me-2"></i>Dark Mode';
+            mobileIcon.className = 'fas fa-moon';
+            mobileSpan.textContent = 'Dark Mode';
+            mobileItem.classList.remove('active');
+            localStorage.setItem('theme', 'light');
+        }
+    }
+
+    function logoutConfirm() {
+        if (confirm('Are you sure you want to logout?')) {
+            // Clear bot status before logout
+            localStorage.removeItem(BOT_STATUS_KEY);
+            localStorage.removeItem(`${BOT_STATUS_KEY}_timestamp`);
+            window.location.href = '/client/logout';
+        }
+    }
+
+    // ============== INITIALIZE ON PAGE LOAD ==============
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log("🚀 Dashboard initialized for client:", clientCode);
+
+        // ✅ DEBUG: Check what session values are coming from backend
+        console.log("📋 Session data check:", {
+            bot_active: "{{ bot_active }}",
+            name: "{{ name }}",
+            trading_units: "{{ trading_units }}",
+            client_code: "{{ client_code }}"
+        });
+
+        // 1. Update current time
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // 2. First get bot status and update UI
+        const currentBotStatus = getBotStatus();
+        console.log("🤖 Initial bot status:", currentBotStatus, 
+                    "(Session: '{{ bot_active }}', localStorage:", localStorage.getItem(BOT_STATUS_KEY), ")");
+        updateUIForBotState(currentBotStatus);
+
+        // 3. Initialize NIFTY price
+        const initialNiftyPrice = 22400 + Math.floor(Math.random() * 500 - 250);
+        document.getElementById('niftyPrice').textContent = `₹${initialNiftyPrice.toLocaleString('en-IN')}`;
+        document.getElementById('lastCheckTime').textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+
+        // 4. Load initial positions
+        refreshPositions();
+        startPositionAutoRefresh();
+
+        // 5. Setup refresh button click
+        const refreshBtn = document.getElementById('refreshBtn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', refreshPositions);
+        }
+
+        // 6. Welcome message (if any)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('welcome') === 'true') {
+            setTimeout(() => {
+                showToast('Welcome', '🎉 Welcome to Virtual Trading Dashboard!', 'success');
+            }, 2000);
+        }
+
+        // 7. Mobile menu event listeners
+        document.querySelectorAll('.mobile-menu-item:not(.dark-mode-item):not(.logout-item)').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.mobile-menu-item:not(.dark-mode-item):not(.logout-item)').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                if (this.getAttribute('href')) window.location.href = this.getAttribute('href');
+            });
+        });
+
+        // 8. Dark mode toggle
+        document.getElementById('desktopDarkModeToggle').addEventListener('click', toggleDarkMode);
+        document.getElementById('mobileDarkModeToggle').addEventListener('click', toggleDarkMode);
+
+        // 9. Check for saved theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.body.classList.add('dark-mode');
+            document.querySelector('#desktopDarkModeToggle i').className = 'fas fa-sun me-2';
+            document.querySelector('#desktopDarkModeToggle span').innerHTML = '<i class="fas fa-sun me-2"></i>Light Mode';
+            document.querySelector('#mobileDarkModeToggle i').className = 'fas fa-sun';
+            document.querySelector('#mobileDarkModeToggle span').textContent = 'Light Mode';
+            document.getElementById('mobileDarkModeToggle').classList.add('active');
+        }
+
+        // 10. Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            console.log("Page unloading, current bot status:", getBotStatus());
+            stopPositionAutoRefresh();
+        });
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Documentation - FINSUTRA Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='finsutra-theme.css') }}">
+    <style>
+        .help-category {
+            border-radius: 10px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .help-category:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .faq-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        .faq-item:last-child {
+            border-bottom: none;
+        }
+        .faq-question {
+            cursor: pointer;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .faq-answer {
+            display: none;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        .video-tutorial {
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .code-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div class="admin-header">
+            <h1><i class="fas fa-question-circle"></i> Help & Documentation</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Guide
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Help -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="helpSearch" placeholder="Search documentation...">
+                    <button class="btn btn-primary" onclick="searchHelp()">Search</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="help-category card text-center h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: #4f6cf0; font-size: 2rem;">
+                            <i class="fas fa-user-cog"></i>
+                        </div>
+                        <h5>Getting Started</h5>
+                        <p class="text-muted">Admin basics and setup</p>
+                        <a href="#getting-started" class="btn btn-outline-primary btn-sm">View Guide</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="help-category card text-center h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: #28a745; font-size: 2rem;">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h5>Client Management</h5>
+                        <p class="text-muted">Managing clients and accounts</p>
+                        <a href="#client-management" class="btn btn-outline-success btn-sm">View Guide</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="help-category card text-center h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: #ffc107; font-size: 2rem;">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h5>Trading & Units</h5>
+                        <p class="text-muted">Trading operations and unit management</p>
+                        <a href="#trading-units" class="btn btn-outline-warning btn-sm">View Guide</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="help-category card text-center h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: #dc3545; font-size: 2rem;">
+                            <i class="fas fa-file-contract"></i>
+                        </div>
+                        <h5>Compliance & Reports</h5>
+                        <p class="text-muted">SEBI compliance and reporting</p>
+                        <a href="#compliance" class="btn btn-outline-danger btn-sm">View Guide</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documentation Content -->
+        <div class="card">
+            <div class="card-body">
+                <!-- Getting Started -->
+                <section id="getting-started" class="mb-5">
+                    <h3 class="mb-4"><i class="fas fa-user-cog text-primary me-2"></i>Getting Started</h3>
+
+                    <h5>Admin Dashboard Overview</h5>
+                    <p>The admin dashboard is your central control panel for managing all aspects of the FINSUTRA trading platform.</p>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            <i class="fas fa-chevron-right me-2"></i> How do I log in as admin?
+                        </div>
+                        <div class="faq-answer">
+                            <p>Navigate to <code>/admin/login</code> and use your admin credentials. Default admin credentials are:</p>
+                            <div class="code-block">
+                                Username: admin@finsutra.com<br>
+                                Password: Admin@123
+                            </div>
+                            <p class="mt-2"><strong>Note:</strong> Change the default password immediately after first login.</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFAQ(this)">
+                            <i class="fas fa-chevron-right me-2"></i> How to navigate the dashboard?
+                        </div>
+                        <div class="faq-answer">
+                            <p>The dashboard is organized into several sections:</p>
+                            <ol>
+                                <li><strong>Sidebar Navigation:</strong> Access all admin features</li>
+                                <li><strong>Quick Stats:</strong> Overview of platform metrics</li>
+                                <li><strong>Recent Activity:</strong> Latest system events</li>
+                                <li><strong>Client Management:</strong> Manage all client accounts</li>
+                                <li><strong>Trading Controls:</strong> Configure trading parameters</li>
+                            </ol>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Client Management -->
+                <section id="client-management" class="mb-5">
+                    <h3 class="mb-4"><i class="fas fa-users text-success me-2"></i>Client Management</h3>
+
+                    <h5>Managing Client Accounts</h5>
+                    <p>Admin can manage client accounts, reset passwords, update unit values, and monitor trading activity.</p>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6>Adding New Clients</h6>
+                            <ol>
+                                <li>Navigate to <strong>User Management</strong></li>
+                                <li>Click <strong>Add New User</strong></li>
+                                <li>Fill in client details (name, email, phone)</li>
+                                <li>Set initial unit allocation and value</li>
+                                <li>Configure trading preferences</li>
+                                <li>Send invitation email to client</li>
+                            </ol>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Client Permissions</h6>
+                            <table class="table table-sm">
+                                <tr><th>Permission</th><th>Description</th></tr>
+                                <tr><td>Virtual Trading</td><td>Demo trading with virtual money</td></tr>
+                                <tr><td>Real Trading</td><td>Live trading with real funds</td></tr>
+                                <tr><td>Multiple Brokers</td><td>Connect to multiple brokerage accounts</td></tr>
+                                <tr><td>API Access</td><td>Programmatic trading access</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trading & Units -->
+                <section id="trading-units" class="mb-5">
+                    <h3 class="mb-4"><i class="fas fa-chart-line text-warning me-2"></i>Trading & Unit Management</h3>
+
+                    <h5>Unit Value System</h5>
+                    <p>The platform uses a unit-based system where each client is allocated units. Each unit has a monetary value that can be adjusted by admin.</p>
+
+                    <div class="video-tutorial mb-4">
+                        <!-- Video placeholder -->
+                        <div class="d-flex justify-content-center align-items-center h-100 text-white">
+                            <div class="text-center">
+                                <i class="fas fa-play-circle fa-3x mb-3"></i>
+                                <p>Video Tutorial: Unit Management</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6>Unit Value Calculation</h6>
+                    <div class="code-block">
+                        // Formula for client investment value<br>
+                        Total Investment = Units × Unit Value<br><br>
+                        // Example:<br>
+                        10 units × ₹300,000 = ₹3,000,000<br><br>
+                        // Admin can override unit value per client<br>
+                        Override Value > Admin Controlled Value > Default Value
+                    </div>
+                </section>
+
+                <!-- API Documentation -->
+                <section id="api-docs" class="mb-5">
+                    <h3 class="mb-4"><i class="fas fa-code text-info me-2"></i>API Documentation</h3>
+
+                    <h6>Admin API Endpoints</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Endpoint</th>
+                                    <th>Method</th>
+                                    <th>Description</th>
+                                    <th>Authentication</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>/admin/api/clients</code></td>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td>Get all clients</td>
+                                    <td>Admin Token</td>
+                                </tr>
+                                <tr>
+                                    <td><code>/admin/api/update-unit-value</code></td>
+                                    <td><span class="badge bg-success">POST</span></td>
+                                    <td>Update unit value</td>
+                                    <td>Admin Token</td>
+                                </tr>
+                                <tr>
+                                    <td><code>/admin/api/generate-report</code></td>
+                                    <td><span class="badge bg-info">POST</span></td>
+                                    <td>Generate compliance report</td>
+                                    <td>Admin Token</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Support Contacts -->
+                <section id="support" class="mb-5">
+                    <h3 class="mb-4"><i class="fas fa-headset text-danger me-2"></i>Support & Contact</h3>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-envelope me-2"></i>Email Support</h6>
+                                    <p>For technical issues and bug reports:</p>
+                                    <p><strong>support@finsutra.com</strong></p>
+                                    <p>Response time: 24 hours</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-phone me-2"></i>Emergency Support</h6>
+                                    <p>For critical system issues:</p>
+                                    <p><strong>+91-99999-99999</strong></p>
+                                    <p>Available: 24×7</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Quick Help -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-life-ring me-2"></i>Quick Help</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>Common Issues</h6>
+                        <ul>
+                            <li><a href="#" onclick="showSolution('login-issue')">Can't login to admin panel</a></li>
+                            <li><a href="#" onclick="showSolution('client-data')">Client data not showing</a></li>
+                            <li><a href="#" onclick="showSolution('unit-update')">Unit value not updating</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Video Tutorials</h6>
+                        <ul>
+                            <li><a href="#">Admin Dashboard Tour</a></li>
+                            <li><a href="#">Client Management</a></li>
+                            <li><a href="#">SEBI Compliance Setup</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Resources</h6>
+                        <ul>
+                            <li><a href="/admin/downloads/user-manual.pdf" target="_blank">Download User Manual (PDF)</a></li>
+                            <li><a href="/admin/downloads/api-docs.pdf" target="_blank">API Documentation</a></li>
+                            <li><a href="/admin/downloads/compliance-guide.pdf" target="_blank">SEBI Compliance Guide</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleFAQ(element) {
+            const answer = element.nextElementSibling;
+            const icon = element.querySelector('i');
+
+            if (answer.style.display === 'block') {
+                answer.style.display = 'none';
+                icon.className = 'fas fa-chevron-right me-2';
+            } else {
+                answer.style.display = 'block';
+                icon.className = 'fas fa-chevron-down me-2';
+            }
+        }
+
+        function searchHelp() {
+            const query = document.getElementById('helpSearch').value.toLowerCase();
+            if (!query) return;
+
+            const elements = document.querySelectorAll('.faq-question, h5, h6, p, li');
+            let found = false;
+
+            elements.forEach(element => {
+                if (element.textContent.toLowerCase().includes(query)) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element.style.backgroundColor = '#fff3cd';
+                    setTimeout(() => element.style.backgroundColor = '', 2000);
+                    found = true;
+                }
+            });
+
+            if (!found) {
+                alert('No results found for: ' + query);
+            }
+        }
+
+        function showSolution(issue) {
+            const solutions = {
+                'login-issue': 'Reset your password or contact support@finsutra.com',
+                'client-data': 'Check database connection and refresh the page',
+                'unit-update': 'Ensure you have admin privileges and try again'
+            };
+
+            alert('Solution: ' + (solutions[issue] || 'Contact support for assistance'));
+        }
+
+        // Initialize all FAQs
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.faq-question').forEach(question => {
+                question.addEventListener('click', function() {
+                    toggleFAQ(this);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

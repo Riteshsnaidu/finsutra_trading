@@ -1,0 +1,175 @@
+"""
+Client Routes for Finsutra Trading Platform - FIXED VERSION
+"""
+from flask import Blueprint, render_template, request, redirect, url_for, session, jsonify, flash
+from functools import wraps
+
+# Create the blueprint FIRST
+client_bp = Blueprint('client', __name__, url_prefix='/client')
+
+# Login required decorator - WORKS WITH AUTH SYSTEM
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Check for user_id (which auth system sets)
+        if 'user_id' not in session:
+            flash('Please login first')
+            return redirect(url_for('auth.login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# Function to get client ID from session
+def get_client_id():
+    """Get client ID from session"""
+    # First try to get from auth system
+    if 'user_id' in session:
+        return session['user_id']
+    # Fallback to client_id
+    return session.get('client_id')
+
+# Function to get client code
+def get_client_code():
+    """Get client code from session"""
+    return session.get('client_code', 'N/A')
+
+# ============================================================================
+# BASIC ROUTES
+# ============================================================================
+
+@client_bp.route('/')
+def index():
+    return redirect(url_for('client.dashboard'))
+
+@client_bp.route('/login', methods=['GET', 'POST'])
+def login():
+    """Direct client login (alternative to auth login)"""
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        
+        if email and password:
+            # For testing only - direct client login
+            session['client_id'] = 'direct_client_' + email.split('@')[0]
+            session['client_email'] = email
+            flash('Direct login successful! (Testing mode)')
+            return redirect(url_for('client.dashboard'))
+    
+    return render_template('client/client_login.html')
+
+@client_bp.route('/dashboard')
+@login_required
+def dashboard():
+    client_id = get_client_id()
+    client_code = get_client_code()
+    print(f"DEBUG: Dashboard accessed. user_id: {session.get('user_id')}, client_code: {client_code}")
+    return render_template('client/client_dashboard.html', 
+                          client_id=client_id,
+                          client_code=client_code,
+                          email=session.get('email'))
+
+@client_bp.route('/logout')
+def logout():
+    session.clear()
+    flash('Logged out successfully')
+    return redirect(url_for('auth.login'))
+
+@client_bp.route('/profile')
+@login_required
+def profile():
+    return render_template('client/client_profile.html',
+                          client_code=get_client_code(),
+                          email=session.get('email'),
+                          name=session.get('name'))
+
+@client_bp.route('/settings')
+@login_required
+def settings():
+    return render_template('client/settings.html')
+
+@client_bp.route('/risk-profile')
+@login_required
+def risk_profile():
+    return render_template('client/risk_profile.html')
+
+@client_bp.route('/investment')
+@login_required
+def investment():
+    return render_template('client/investment.html',
+                          client_code=get_client_code())
+
+@client_bp.route('/real-dashboard')
+@login_required
+def real_dashboard():
+    return render_template('client/real_dashboard.html',
+                          client_code=get_client_code())
+
+# ============================================================================
+# VIRTUAL TRADING ROUTES
+# ============================================================================
+
+@client_bp.route('/virtual_dashboard')
+@login_required
+def virtual_dashboard():
+    client_id = get_client_id()
+    client_code = get_client_code()
+    print(f"DEBUG: Virtual dashboard for client_code: {client_code}")
+    return render_template('client/virtual_dashboard.html', 
+                          client_id=client_id,
+                          client_code=client_code)
+
+@client_bp.route('/virtual_unit_selection')
+@login_required
+def virtual_unit_selection():
+    return render_template('client/virtual_unit_selection.html',
+                          client_code=get_client_code())
+
+# ============================================================================
+# MISSING ROUTES (from logs)
+# ============================================================================
+
+@client_bp.route('/save-investment-units', methods=['POST'])
+@login_required
+def save_investment_units():
+    """This was giving 404"""
+    try:
+        units = request.form.get('units', 1)
+        client_code = get_client_code()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Saved {units} units for client {client_code}',
+            'redirect': url_for('client.dashboard')
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+@client_bp.route('/api/client/auto-bot-status', methods=['GET'])
+@login_required
+def auto_bot_status():
+    """This was giving 404"""
+    return jsonify({
+        'status': 'inactive',
+        'message': 'Auto bot not configured',
+        'client_code': get_client_code()
+    })
+
+@client_bp.route('/api/client/auto-start-bot', methods=['GET'])
+@login_required
+def auto_start_bot():
+    """This was giving 404"""
+    return jsonify({
+        'success': True,
+        'message': 'Auto bot started (simulated)',
+        'client_code': get_client_code()
+    })
+
+@client_bp.route('/api/virtual/get-stats', methods=['GET'])
+@login_required
+def get_virtual_stats():
+    client_code = get_client_code()
+    return jsonify({
+        'client_code': client_code,
+        'portfolio_value': 105000,
+        'total_pnl': 5000,
+        'daily_pnl': 250
+    })

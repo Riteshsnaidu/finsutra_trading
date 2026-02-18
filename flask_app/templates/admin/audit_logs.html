@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - FINSUTRA Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='finsutra-theme.css') }}">
+    <style>
+        .log-entry {
+            border-left: 4px solid;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        .log-info { border-left-color: #17a2b8; }
+        .log-warning { border-left-color: #ffc107; }
+        .log-error { border-left-color: #dc3545; }
+        .log-security { border-left-color: #28a745; }
+        .log-critical { border-left-color: #dc3545; background: #f8d7da; }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #4f6cf0;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .log-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .log-details.expanded {
+            max-height: 500px;
+        }
+        .export-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div class="admin-header">
+            <h1><i class="fas fa-clipboard-list"></i> Audit Logs</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <button class="btn btn-primary" onclick="refreshLogs()">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters & Stats -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-2">
+                        <label class="form-label">Date From</label>
+                        <input type="date" class="form-control" id="dateFrom" value="{{ last_7_days }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date To</label>
+                        <input type="date" class="form-control" id="dateTo" value="{{ today }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Log Level</label>
+                        <select class="form-control" id="logLevel">
+                            <option value="">All Levels</option>
+                            <option value="info">Info</option>
+                            <option value="warning">Warning</option>
+                            <option value="error">Error</option>
+                            <option value="security">Security</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">User</label>
+                        <select class="form-control" id="logUser">
+                            <option value="">All Users</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Action Type</label>
+                        <select class="form-control" id="actionType">
+                            <option value="">All Actions</option>
+                            <option value="login">Login</option>
+                            <option value="logout">Logout</option>
+                            <option value="create">Create</option>
+                            <option value="update">Update</option>
+                            <option value="delete">Delete</option>
+                            <option value="export">Export</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="applyFilters()">
+                            <i class="fas fa-filter"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Stats -->
+        <div class="row mb-4">
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-primary">{{ total_logs }}</h5>
+                        <p class="text-muted mb-0">Total Logs</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-success">{{ today_logs }}</h5>
+                        <p class="text-muted mb-0">Today</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-warning">{{ warning_logs }}</h5>
+                        <p class="text-muted mb-0">Warnings</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-danger">{{ error_logs }}</h5>
+                        <p class="text-muted mb-0">Errors</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-info">{{ security_logs }}</h5>
+                        <p class="text-muted mb-0">Security</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="text-dark">{{ unique_users }}</h5>
+                        <p class="text-muted mb-0">Unique Users</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">System Audit Logs</h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-danger" onclick="clearOldLogs()">
+                        <i class="fas fa-trash"></i> Clear Old Logs
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50"></th>
+                                <th>Timestamp</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Level</th>
+                                <th>IP Address</th>
+                                <th>Details</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTable">
+                            {% for log in logs %}
+                            <tr class="log-entry log-{{ log.level }}">
+                                <td>
+                                    <div class="user-avatar">
+                                        {{ log.user_initials }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <small>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                                </td>
+                                <td>
+                                    <strong>{{ log.user_name }}</strong><br>
+                                    <small class="text-muted">{{ log.user_role }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ log.action_color }}">
+                                        {{ log.action }}
+                                    </span><br>
+                                    <small>{{ log.module }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ log.level }}">
+                                        {{ log.level|upper }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <code>{{ log.ip_address }}</code><br>
+                                    <small>{{ log.user_agent|truncate(30) }}</small>
+                                </td>
+                                <td>
+                                    {{ log.message|truncate(50) }}
+                                    {% if log.details %}
+                                    <br><small class="text-muted">Click for details</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        {% if log.details %}
+                                        <button class="btn btn-sm btn-outline-info" 
+                                                onclick="toggleLogDetails('{{ log.id }}')">
+                                            <i class="fas fa-info-circle"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                onclick="viewLogDetails('{{ log.id }}')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% if log.details %}
+                            <tr id="details-{{ log.id }}" class="log-details">
+                                <td colspan="8">
+                                    <div class="p-3 bg-light">
+                                        <h6>Detailed Information</h6>
+                                        <pre class="mb-0">{{ log.details|tojson(indent=2) }}</pre>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ 'disabled' if current_page == 1 }}">
+                    <a class="page-link" href="?page={{ current_page - 1 }}">Previous</a>
+                </li>
+
+                {% for page in range(1, total_pages + 1) %}
+                <li class="page-item {{ 'active' if page == current_page }}">
+                    <a class="page-link" href="?page={{ page }}">{{ page }}</a>
+                </li>
+                {% endfor %}
+
+                <li class="page-item {{ 'disabled' if current_page == total_pages }}">
+                    <a class="page-link" href="?page={{ current_page + 1 }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="export-buttons">
+        <div class="btn-group dropup">
+            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="fas fa-download"></i> Export
+            </button>
+            <div class="dropdown-menu">
+                <a class="dropdown-item" href="#" onclick="exportLogs('csv')">
+                    <i class="fas fa-file-csv"></i> CSV Format
+                </a>
+                <a class="dropdown-item" href="#" onclick="exportLogs('json')">
+                    <i class="fas fa-file-code"></i> JSON Format
+                </a>
+                <a class="dropdown-item" href="#" onclick="exportLogs('pdf')">
+                    <i class="fas fa-file-pdf"></i> PDF Report
+                </a>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" href="#" onclick="exportLogs('excel')">
+                    <i class="fas fa-file-excel"></i> Excel Format
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function applyFilters() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const logLevel = document.getElementById('logLevel').value;
+            const logUser = document.getElementById('logUser').value;
+            const actionType = document.getElementById('actionType').value;
+
+            let url = `/admin/audit-logs?from=${dateFrom}&to=${dateTo}`;
+            if (logLevel) url += `&level=${logLevel}`;
+            if (logUser) url += `&user=${logUser}`;
+            if (actionType) url += `&action=${actionType}`;
+
+            window.location.href = url;
+        }
+
+        function refreshLogs() {
+            window.location.reload();
+        }
+
+        function toggleLogDetails(logId) {
+            const detailsRow = document.getElementById(`details-${logId}`);
+            if (detailsRow) {
+                detailsRow.classList.toggle('expanded');
+            }
+        }
+
+        function viewLogDetails(logId) {
+            window.open(`/admin/audit-log/${logId}`, '_blank');
+        }
+
+        function clearOldLogs() {
+            if (confirm('Clear logs older than 90 days? This cannot be undone.')) {
+                fetch('/admin/clear-old-logs', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('✅ Old logs cleared successfully!');
+                        refreshLogs();
+                    }
+                });
+            }
+        }
+
+        function exportLogs(format) {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            const logLevel = document.getElementById('logLevel').value;
+
+            let url = `/admin/export-logs?format=${format}&from=${dateFrom}&to=${dateTo}`;
+            if (logLevel) url += `&level=${logLevel}`;
+
+            window.open(url, '_blank');
+        }
+
+        // Auto-refresh logs every 60 seconds
+        setInterval(() => {
+            fetch('/admin/check-new-logs')
+            .then(response => response.json())
+            .then(data => {
+                if (data.has_new_logs) {
+                    if (confirm('New audit logs available. Refresh page?')) {
+                        refreshLogs();
+                    }
+                }
+            });
+        }, 60000);
+
+        // Initialize filters from URL
+        document.addEventListener('DOMContentLoaded', function() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('level')) {
+                document.getElementById('logLevel').value = params.get('level');
+            }
+            if (params.get('user')) {
+                document.getElementById('logUser').value = params.get('user');
+            }
+            if (params.get('action')) {
+                document.getElementById('actionType').value = params.get('action');
+            }
+        });
+    </script>
+</body>
+</html>

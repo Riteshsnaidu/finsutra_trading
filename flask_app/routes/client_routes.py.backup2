@@ -1,0 +1,108 @@
+from bson import ObjectId
+from flask import Blueprint, render_template, session, redirect, request, flash
+from datetime import datetime
+from db.database import get_db
+
+client_bp = Blueprint("client", __name__, template_folder="../templates/client")
+
+# Risk Profile Route
+@client_bp.route("/risk_profile", methods=["GET", "POST"])
+def risk_profile():
+    if "user_id" not in session:
+        flash("Please login first")
+        return redirect("/auth/login")
+    
+    if request.method == "POST":
+        try:
+            # Process risk profile form
+            risk_data = {
+                "user_id": session["user_id"],
+                "risk_tolerance": request.form.get("risk_tolerance"),
+                "investment_goals": request.form.get("investment_goals"),
+                "experience_level": request.form.get("experience_level"),
+                "annual_income": request.form.get("annual_income"),
+                "net_worth": request.form.get("net_worth"),
+                "time_horizon": request.form.get("time_horizon"),
+                "completed_at": datetime.now()
+            }
+            
+            db = get_db()
+            if db is None:
+                flash("Database connection error")
+                return render_template("risk_profile.html")
+            
+            # Save to database
+            db.risk_profiles.update_one(
+                {"user_id": session["user_id"]},
+                {"$set": risk_data},
+                upsert=True
+            )
+            
+            # Mark user as risk profile completed
+            db.users.update_one(
+                {"_id": ObjectId(session["user_id"])},
+                {"$set": {"risk_profile_completed": True}}
+            )
+            
+            flash("Risk profile completed successfully!")
+            return redirect("/client/dashboard")
+            
+        except Exception as e:
+            print(f"Risk profile error: {e}")
+            flash("An error occurred while saving risk profile")
+            return render_template("risk_profile.html")
+    
+    return render_template("risk_profile.html")
+
+# Client Dashboard
+@client_bp.route("/dashboard")
+def dashboard():
+    if "user_id" not in session:
+        flash("Please login first")
+        return redirect("/auth/login")
+    
+    try:
+        db = get_db()
+        if db is None:
+            flash("Database connection error")
+            return redirect("/auth/login")
+        
+        # Check if risk profile completed
+        user = db.users.find_one({"_id": ObjectId(session["user_id"])})
+        if not user or not user.get("risk_profile_completed"):
+            flash("Please complete your risk profile first")
+            return redirect("/client/risk_profile")
+        
+        return render_template("client_dashboard.html", user=user)
+        
+    except Exception as e:
+        print(f"Dashboard error: {e}")
+        flash("An error occurred")
+        return redirect("/auth/login")
+
+# Virtual Unit Selection
+@client_bp.route("/virtual_unit_selection")
+def virtual_unit_selection():
+    if "user_id" not in session:
+        flash("Please login first")
+        return redirect("/auth/login")
+    
+    return render_template("virtual_unit_selection.html")
+
+# Virtual Dashboard
+@client_bp.route("/virtual_dashboard")
+def virtual_dashboard():
+    if "user_id" not in session:
+        flash("Please login first")
+        return redirect("/auth/login")
+    
+    return render_template("virtual_dashboard.html")
+
+# Client Logout
+@client_bp.route("/logout")
+def logout():
+    session.clear()
+    flash("Logged out successfully")
+    return redirect("/")
+
+

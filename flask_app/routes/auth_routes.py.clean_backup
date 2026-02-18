@@ -1,0 +1,755 @@
+"""
+FINSUTRA Authentication Routes
+Handles client signup, login, and automatic client setup
+FIXED VERSION WITH MONGODB SAVE
+"""
+
+from flask import Blueprint, render_template, request, session, redirect, url_for, flash, jsonify
+from functools import wraps
+import os
+import re
+import secrets
+import json
+from pathlib import Path
+from datetime import datetime
+from werkzeug.security import generate_password_hash, check_password_hash
+
+auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
+
+# Get base directory
+BASE_DIR = Path(__file__).parent.parent.parent.parent
+
+# ====================== MONGODB FUNCTIONS ======================
+
+def save_to_mongodb(client_data, collection_name="users"):
+    """
+    Save data to MongoDB with error handling
+    """
+    try:
+        from flask_app.extensions import mongo
+
+    if not mongo or mongo.db is None:  # FIXED: Use "is None" not bool check
+            print("⚠️ MongoDB not available in extensions")
+            return False
+
+        if collection_name == "users":
+            # Check if user already exists
+            existing = mongo.db.users.find_one({"email": client_data.get("email")})
+            if existing:
+                print(f"⚠️ User already exists in MongoDB: {client_data.get('email')}")
+                return True
+
+            # Insert new user
+            result = mongo.db.users.insert_one(client_data)
+            print(f"✅ MongoDB USERS: Saved {client_data.get('email')} with ID: {result.inserted_id}")
+            return True
+
+        elif collection_name == "clients":
+            # Insert client record
+            result = mongo.db.clients.insert_one(client_data)
+            print(f"✅ MongoDB CLIENTS: Saved {client_data.get('client_code')} with ID: {result.inserted_id}")
+            return True
+
+    except Exception as e:
+        print(f"❌ MongoDB save error: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+def save_user_to_mongodb(name, email, phone, client_code, client_id, password=None,
+                        pan_number="", aadhaar_number="", address="", bank_account=""):
+    """
+    Save user to MongoDB users collection
+    """
+    try:
+        user_doc = {
+            "name": name,
+            "email": email,
+            "phone": phone,
+            "client_code": client_code,
+            "client_id": client_id,
+            "role": "client",
+            "status": "active",
+            "created_at": datetime.now(),
+            "last_login": datetime.now(),
+            "investment_amount": 0,
+            "current_balance": 0,
+            "total_profit": 0,
+            "trading_units": 1,
+            "bot_active": False,
+            "pan_number": pan_number,
+            "aadhaar_number": aadhaar_number,
+            "address": address,
+            "bank_account": bank_account,
+            "source": "signup_process"
+        }
+
+        # Add password hash if provided
+        if password:
+            user_doc["password_hash"] = generate_password_hash(password)
+
+        return save_to_mongodb(user_doc, "users")
+
+    except Exception as e:
+        print(f"❌ Error creating user doc: {e}")
+        return False
+
+def save_client_to_mongodb(client_id, client_code, name, email, phone):
+    """
+    Save client to MongoDB clients collection
+    """
+    try:
+        client_doc = {
+            "client_id": client_id,
+            "client_code": client_code,
+            "name": name,
+            "email": email,
+            "phone": phone,
+            "trading_units": 1,
+            "bot_active": False,
+            "created_at": datetime.now(),
+            "updated_at": datetime.now(),
+            "status": "active"
+        }
+
+        return save_to_mongodb(client_doc, "clients")
+
+    except Exception as e:
+        print(f"❌ Error creating client doc: {e}")
+        return False
+
+# ====================== UTILITY FUNCTIONS ======================
+
+def generate_client_code(email: str, name: str) -> str:
+    """
+    Generate unique client code like FINS-NAME1234
+    """
+    # Extract prefix from name or email
+    if name and len(name.strip()) >= 4:
+        clean_name = ''.join([c for c in name if c.isalpha()])
+        prefix = clean_name[:4].upper() if len(clean_name) >= 4 else "USER"
+    else:
+        email_prefix = email.split('@')[0]
+        clean_prefix = ''.join([c for c in email_prefix if c.isalpha()])
+        prefix = clean_prefix[:4].upper() if len(clean_prefix) >= 4 else "USER"
+
+    # Generate 4-digit random number (1000-9999)
+    random_num = secrets.randbelow(9000) + 1000
+
+    # Final unique code
+    client_code = f"FINS-{prefix}{random_num}"
+
+    return client_code
+
+def create_safe_client_id(email: str) -> str:
+    """
+    Create safe directory name from email
+    """
+    client_id = email.lower().strip()
+    client_id = client_id.replace('@', '_at_')
+    client_id = client_id.replace('.', '_')
+    client_id = re.sub(r'[^a-z0-9_]', '', client_id)
+
+    if not client_id:
+        client_id = f"client_{int(datetime.now().timestamp())}"
+
+    return client_id
+
+def check_email_exists(email: str) -> bool:
+    """
+    Check if email is already registered in filesystem OR MongoDB
+    """
+    # Check filesystem
+    client_id = create_safe_client_id(email)
+    client_dir = BASE_DIR / "clients" / client_id
+
+    # Check MongoDB
+    try:
+        from flask_app.extensions import mongo
+        if mongo and mongo.db is not None:
+            existing = mongo.db.users.find_one({"email": email})
+            if existing:
+                print(f"✅ Email exists in MongoDB: {email}")
+                return True
+    except:
+        pass
+
+    # Check filesystem
+    if client_dir.exists():
+        print(f"✅ Email exists in filesystem: {email}")
+        return True
+
+    return False
+
+def setup_new_client(client_id: str, name: str, email: str, client_code: str, 
+                    phone: str = "", pan_number: str = "", 
+                    aadhaar_number: str = "", address: str = "", 
+                    bank_account: str = "", password: str = "") -> bool:
+    """
+    Automatically create client files with all details AND save to MongoDB
+    """
+    try:
+        # 1. Create client directory
+        clients_dir = BASE_DIR / "clients"
+        clients_dir.mkdir(exist_ok=True)
+
+        client_dir = clients_dir / client_id
+        client_dir.mkdir(exist_ok=True)
+
+        # 2. Create CONFIG.JSON with all details
+        config_data = {
+            "client_id": client_id,
+            "client_code": client_code,
+            "name": name,
+            "email": email,
+
+            # Client details from HTML form
+            "client_details": {
+                "phone": phone,
+                "pan_number": pan_number,
+                "aadhaar_number": aadhaar_number,
+                "address": address,
+                "bank_account": bank_account,
+                "signup_date": datetime.now().isoformat()
+            },
+
+            # Trading settings
+            "units": 1,
+            "bot_active": False,
+            "paper_trade": True,
+            "trade_mode": "virtual",
+            "broker": "none",
+            "broker_connected": False,
+            "broker_credentials": {},
+
+            # Timestamps
+            "created_at": datetime.now().isoformat(),
+            "updated_at": datetime.now().isoformat()
+        }
+
+        config_file = client_dir / "config.json"
+        with open(config_file, 'w', encoding='utf-8') as f:
+            json.dump(config_data, f, indent=4, default=str)
+
+        # 3. Create STATE.JSON for trading
+        state_data = {
+            "position_open": False,
+            "entry_time": None,
+            "entry_nifty": 0.0,
+            "current_mtm": 0.0,
+            "realized_pnl": 0.0,
+            "total_trades": 0,
+            "winning_trades": 0,
+            "current_expiry": None,
+            "entry_combined_premium": 0.0,
+            "last_action": "Account created",
+            "last_action_time": datetime.now().isoformat()
+        }
+
+        state_file = client_dir / "state.json"
+        with open(state_file, 'w', encoding='utf-8') as f:
+            json.dump(state_data, f, indent=4, default=str)
+
+        # 4. Create trades directory
+        trades_dir = BASE_DIR / "trades" / client_id
+        trades_dir.mkdir(parents=True, exist_ok=True)
+
+        # 5. SAVE TO MONGODB - FIXED
+        print(f"\n📦 SAVING TO MONGODB FOR: {name} ({email})")
+
+        # Save user to MongoDB
+        user_saved = save_user_to_mongodb(
+            name=name,
+            email=email,
+            phone=phone,
+            client_code=client_code,
+            client_id=client_id,
+            password=password,
+            pan_number=pan_number,
+            aadhaar_number=aadhaar_number,
+            address=address,
+            bank_account=bank_account
+        )
+
+        # Save client to MongoDB
+        client_saved = save_client_to_mongodb(
+            client_id=client_id,
+            client_code=client_code,
+            name=name,
+            email=email,
+            phone=phone
+        )
+
+        print(f"📊 MongoDB Save Results:")
+        print(f"   User saved: {'✅' if user_saved else '❌'}")
+        print(f"   Client saved: {'✅' if client_saved else '❌'}")
+
+        # 6. Send welcome email if configured
+        try:
+            from finsutra_trading.flask_app.utils.email_manager import email_manager
+            email_manager.send_welcome_email(email, name, client_code)
+        except:
+            print("⚠️ Email service not available")
+
+        print(f"✅ Client setup complete: {name} ({client_code})")
+        return True
+
+    except Exception as e:
+        print(f"❌ Client setup failed: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+def verify_client_exists(client_id: str) -> bool:
+    """
+    Verify if client directory and files exist
+    """
+    client_dir = BASE_DIR / "clients" / client_id
+
+    if not client_dir.exists():
+        return False
+
+    config_file = client_dir / "config.json"
+    state_file = client_dir / "state.json"
+
+    return config_file.exists() and state_file.exists()
+
+def load_client_config(client_id: str):
+    """
+    Load client configuration
+    """
+    config_file = BASE_DIR / "clients" / client_id / "config.json"
+
+    if config_file.exists():
+        try:
+            with open(config_file, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except:
+            pass
+
+    return None
+
+# Login required decorator
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'client_id' not in session:
+            return redirect(url_for('auth.login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# ====================== ROUTES ======================
+
+@auth_bp.route('/login', methods=['GET'])
+def login():
+    """
+    Login page - renders your HTML template
+    """
+    # Clear any existing session
+    session.clear()
+
+    try:
+        return render_template('client/client_login.html')
+    except Exception as e:
+        print(f"Login template error: {e}")
+        # Simple fallback login form
+        return '''
+        <!DOCTYPE html>
+        <html>
+        <head><title>Login</title><style>body{font-family:Arial;max-width:400px;margin:50px auto;padding:20px;}
+        input{width:100%;padding:10px;margin:10px 0;}button{background:#007bff;color:white;padding:10px 20px;border:none;}</style>
+        </head><body><h1>Login</h1>
+        <form method="POST" action="/auth/login-process">
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button type="submit">Login</button></form>
+        <p><a href="/auth/signup">Sign up</a></p></body></html>
+        '''
+
+@auth_bp.route('/login-process', methods=['POST'])
+def login_process():
+    """
+    Process login - HTML form se data le raha hai
+    """
+    email = request.form.get('email', '').strip().lower()
+    password = request.form.get('password', '').strip()
+
+    # Basic validation
+    if not email or not password:
+        flash('❌ Please enter both email and password', 'error')
+        return redirect(url_for('auth.login'))
+
+    if len(password) < 6:
+        flash('❌ Password must be at least 6 characters', 'error')
+        return redirect(url_for('auth.login'))
+
+    print(f"🔑 Login attempt: {email}")
+
+    try:
+        # 1. Create client ID
+        client_id = create_safe_client_id(email)
+
+        # 2. Check if client exists
+        client_dir = BASE_DIR / "clients" / client_id
+
+        if not client_dir.exists():
+            # New user - create account automatically
+            print(f"🆕 New user detected: {email}")
+
+            # Extract name from email
+            temp_name = email.split('@')[0].replace('.', ' ').title()
+
+            # Generate client code
+            client_code = generate_client_code(email, temp_name)
+
+            # Setup with basic info
+            success = setup_new_client(
+                client_id=client_id,
+                name=temp_name,
+                email=email,
+                client_code=client_code,
+                phone="",
+                pan_number="",
+                aadhaar_number="",
+                address="",
+                bank_account="",
+                password=password
+            )
+
+            if not success:
+                flash('❌ Account setup failed. Please try again.', 'error')
+                return redirect(url_for('auth.login'))
+
+            flash('✅ New account created automatically!', 'success')
+        else:
+            # Existing user - verify
+            if not verify_client_exists(client_id):
+                # Files missing - recreate
+                temp_name = email.split('@')[0].replace('.', ' ').title()
+                client_code = generate_client_code(email, temp_name)
+                setup_new_client(client_id, temp_name, email, client_code, password=password)
+
+        # 3. Load client info
+        config = load_client_config(client_id)
+
+        if config:
+            client_code = config.get('client_code', f"FINS-{client_id[:8].upper()}")
+            name = config.get('name', email.split('@')[0].title())
+        else:
+            client_code = f"FINS-{client_id[:8].upper()}"
+            name = email.split('@')[0].title()
+
+        # 4. Set session
+        session['user'] = email
+        session['client_id'] = client_id
+        session['client_code'] = client_code
+        session['name'] = name
+
+        print(f"✅ Login successful: {name} ({client_code})")
+
+        # 5. Redirect to dashboard
+        return redirect(url_for('client.dashboard'))
+
+    except Exception as e:
+        print(f"❌ Login error: {e}")
+        import traceback
+        traceback.print_exc()
+        flash(f'❌ Login failed: {str(e)}', 'error')
+        return redirect(url_for('auth.login'))
+
+@auth_bp.route('/signup', methods=['GET'])
+def signup():
+    """
+    Signup page - renders your HTML template
+    """
+    try:
+        return render_template('client/client_signup.html')
+    except Exception as e:
+        print(f"Signup template error: {e}")
+        # Simple fallback
+        return '''
+        <!DOCTYPE html>
+        <html><head><title>Sign Up</title><style>body{font-family:Arial;max-width:400px;margin:50px auto;padding:20px;}
+        input{width:100%;padding:10px;margin:10px 0;}button{background:#28a745;color:white;padding:10px 20px;border:none;}</style>
+        </head><body><h1>Sign Up</h1>
+        <form method="POST" action="/auth/signup-process">
+        <input name="name" placeholder="Full Name" required>
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button type="submit">Sign Up</button></form>
+        <p><a href="/auth/login">Login</a></p></body></html>
+        '''
+
+@auth_bp.route('/signup-process', methods=['POST'])
+def signup_process():
+    """
+    Process signup - All HTML form fields handle kar raha hai
+    """
+    try:
+        # Get ALL form fields from HTML
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '').strip()
+        confirm_password = request.form.get('confirm_password', '').strip()
+
+        # Additional fields from HTML
+        phone = request.form.get('phone', '').strip()
+        pan_number = request.form.get('pan_number', '').strip().upper()
+        aadhaar_number = request.form.get('aadhaar_number', '').strip()
+        address = request.form.get('address', '').strip()
+        bank_account = request.form.get('bank_account', '').strip()
+
+        # ========== VALIDATION ==========
+
+        # Required fields
+        if not name or not email or not password:
+            flash('❌ Please fill all required fields', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # Email format
+        if '@' not in email or '.' not in email:
+            flash('❌ Please enter a valid email address', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # Password length
+        if len(password) < 6:
+            flash('❌ Password must be at least 6 characters', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # Password match
+        if password != confirm_password:
+            flash('❌ Passwords do not match', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # Check if email already exists
+        if check_email_exists(email):
+            flash('❌ An account with this email already exists. Please login.', 'error')
+            return redirect(url_for('auth.login'))
+
+        # PAN validation (if provided)
+        if pan_number and len(pan_number) != 10:
+            flash('❌ PAN number must be 10 characters', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # Phone validation (if provided)
+        if phone and (len(phone) < 10 or not phone.isdigit()):
+            flash('❌ Please enter a valid 10-digit phone number', 'error')
+            return redirect(url_for('auth.signup'))
+
+        print(f"\n📝 NEW SIGNUP REQUEST:")
+        print(f"   Name: {name}")
+        print(f"   Email: {email}")
+        print(f"   Phone: {phone}")
+        print(f"   PAN: {pan_number}")
+
+        # ========== CLIENT SETUP ==========
+
+        # Generate unique client code
+        client_code = generate_client_code(email, name)
+
+        # Create safe client ID
+        client_id = create_safe_client_id(email)
+
+        # Setup client with ALL details
+        success = setup_new_client(
+            client_id=client_id,
+            name=name,
+            email=email,
+            client_code=client_code,
+            phone=phone,
+            pan_number=pan_number,
+            aadhaar_number=aadhaar_number,
+            address=address,
+            bank_account=bank_account,
+            password=password
+        )
+
+        if not success:
+            flash('❌ Account creation failed. Please try again.', 'error')
+            return redirect(url_for('auth.signup'))
+
+        # ========== SESSION SETUP ==========
+
+        session['user'] = email
+        session['client_id'] = client_id
+        session['client_code'] = client_code
+        session['name'] = name
+
+        print(f"🎉 Signup successful: {name} ({client_code})")
+
+        # Send admin notification
+        try:
+            from finsutra_trading.flask_app.utils.email_manager import email_manager
+            email_manager.send_admin_alert(
+                "NEW CLIENT SIGNUP",
+                f"Name: {name}\nEmail: {email}\nClient Code: {client_code}\nPAN: {pan_number}\nPhone: {phone}"
+            )
+        except:
+            print("⚠️ Email alert not sent")
+
+        # Redirect with success message
+        flash('✅ Account created successfully! Your Client Code: ' + client_code, 'success')
+        return redirect(url_for('client.dashboard', welcome='true'))
+
+    except Exception as e:
+        print(f"❌ Signup error: {e}")
+        import traceback
+        traceback.print_exc()
+        flash(f'❌ Signup failed: {str(e)}', 'error')
+        return redirect(url_for('auth.signup'))
+
+@auth_bp.route('/logout')
+def logout():
+    """
+    Logout user
+    """
+    client_code = session.get('client_code', 'UNKNOWN')
+    print(f"👋 Logout: {client_code}")
+
+    session.clear()
+    return redirect('/')
+
+# ====================== API ROUTES ======================
+
+@auth_bp.route('/check-email/<email>')
+def check_email_api(email):
+    """
+    API to check if email exists (for AJAX)
+    """
+    exists = check_email_exists(email)
+    return jsonify({
+        'exists': exists,
+        'message': 'Email already registered' if exists else 'Email available'
+    })
+
+@auth_bp.route('/debug/clients')
+def debug_clients():
+    """
+    Debug endpoint to list all clients (remove in production)
+    """
+    clients_dir = BASE_DIR / "clients"
+
+    if not clients_dir.exists():
+        return "No clients directory found"
+
+    clients = []
+    for client_dir in clients_dir.iterdir():
+        if client_dir.is_dir():
+            config_file = client_dir / "config.json"
+
+            client_info = {
+                'id': client_dir.name,
+                'config_exists': config_file.exists(),
+                'config': {}
+            }
+
+            if config_file.exists():
+                try:
+                    with open(config_file, 'r') as f:
+                        config = json.load(f)
+                        client_info['config'] = {
+                            'name': config.get('name'),
+                            'email': config.get('email'),
+                            'client_code': config.get('client_code'),
+                            'phone': config.get('client_details', {}).get('phone'),
+                            'pan': config.get('client_details', {}).get('pan_number')
+                        }
+                except:
+                    pass
+
+            clients.append(client_info)
+
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head><title>Clients Debug</title>
+    <style>
+        body {{ font-family: Arial; padding: 20px; }}
+        table {{ border-collapse: collapse; width: 100%; margin-top: 20px; }}
+        th, td {{ border: 1px solid #ddd; padding: 10px; text-align: left; }}
+        th {{ background: #f4f4f4; }}
+        .success {{ color: green; }}
+        .error {{ color: red; }}
+    </style>
+    </head>
+    <body>
+        <h1>Registered Clients ({len(clients)})</h1>
+        <table>
+            <tr>
+                <th>Client ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Client Code</th>
+                <th>Phone</th>
+                <th>PAN</th>
+                <th>Config</th>
+            </tr>
+    """
+
+    for client in clients:
+        config = client['config']
+        html += f"""
+            <tr>
+                <td>{client['id']}</td>
+                <td>{config.get('name', 'N/A')}</td>
+                <td>{config.get('email', 'N/A')}</td>
+                <td><strong>{config.get('client_code', 'N/A')}</strong></td>
+                <td>{config.get('phone', 'N/A')}</td>
+                <td>{config.get('pan', 'N/A')}</td>
+                <td class="{'success' if client['config_exists'] else 'error'}">
+                    {'✅' if client['config_exists'] else '❌'}
+                </td>
+            </tr>
+        """
+
+    html += """
+        </table>
+        <p><a href="/">← Back to Home</a></p>
+    </body>
+    </html>
+    """
+
+    return html
+
+# ====================== MONGODB TEST ENDPOINT ======================
+
+@auth_bp.route('/test-mongodb')
+def test_mongodb():
+    """
+    Test MongoDB connection
+    """
+    try:
+        from flask_app.extensions import mongo
+
+        if not mongo:
+            return jsonify({"status": "error", "message": "MongoDB extension not found"})
+
+        if mongo.db is None:
+            return jsonify({"status": "error", "message": "MongoDB database not connected"})
+
+        # Test connection
+        mongo.db.command('ping')
+
+        # Get stats
+        users_count = mongo.db.users.count_documents({})
+        clients_count = mongo.db.clients.count_documents({})
+
+        return jsonify({
+            "status": "success",
+            "message": "MongoDB connected successfully",
+            "database": mongo.db.name,
+            "stats": {
+                "users": users_count,
+                "clients": clients_count
+            }
+        })
+
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"MongoDB error: {str(e)}"
+        })
+
+print("=" * 70)
+print("✅ AUTH ROUTES LOADED - MONGODB SAVE ENABLED")
+print("=" * 70)

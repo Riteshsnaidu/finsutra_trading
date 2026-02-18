@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Current Position - {{ client.name }} | FINSUTRA Admin</title>
+    <style>
+        body { font-family: Arial; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #4f6cf0, #6a11cb); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .info-box { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #4f6cf0; }
+        .info-title { font-weight: bold; color: #4f6cf0; margin-bottom: 5px; font-size: 14px; }
+        .info-value { font-size: 18px; font-weight: bold; }
+        .info-sub { font-size: 12px; color: #666; margin-top: 5px; }
+        .status-active { color: #28a745; font-weight: bold; }
+        .status-inactive { color: #dc3545; font-weight: bold; }
+        .profit { color: #28a745; }
+        .loss { color: #dc3545; }
+        .btn { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-primary { background: #4f6cf0; color: white; }
+        .btn-back { background: #6c757d; color: white; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        .table th { background: #f8f9fa; }
+        .section-title { color: #4f6cf0; border-bottom: 2px solid #4f6cf0; padding-bottom: 5px; margin-bottom: 15px; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1><i class="fas fa-chart-line"></i> Current Position - {{ client.name }}</h1>
+                    <p>
+                        Client Code: <strong>{{ client.client_code }}</strong> | 
+                        Email: {{ client.email }} | 
+                        Status: 
+                        {% if client.active == 1 %}
+                            <span class="status-active">Active</span>
+                        {% else %}
+                            <span class="status-inactive">Inactive</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <p><i class="fas fa-clock"></i> {{ now }}</p>
+                </div>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <a href="/admin/client/{{ client.client_code }}" class="btn btn-back">
+                    <i class="fas fa-arrow-left"></i> Back to Client Details
+                </a>
+                <a href="/admin/dashboard" class="btn btn-back">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <button onclick="window.location.reload()" class="btn btn-primary">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Position Status Card -->
+        <div class="card">
+            <h2 class="section-title">Position Status</h2>
+
+            {% if position_info.position_open == True or position_info.position_open == 'true' %}
+                <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                    <div style="font-size: 24px; color: #28a745; margin-right: 15px;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0; color: #28a745;">POSITION OPEN ✅</h3>
+                        <p style="margin: 5px 0 0 0; color: #666;">
+                            Entry: 
+                            {% if position_info.entry_time and position_info.entry_time != 'N/A' %}
+                                {% set entry_time_display = position_info.entry_time|replace('T', ' ')|replace('+05:30', '') %}
+                                {{ entry_time_display }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                            | Duration: {{ time_since_entry }}
+                        </p>
+                    </div>
+                </div>
+            {% else %}
+                <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                    <div style="font-size: 24px; color: #dc3545; margin-right: 15px;">
+                        <i class="fas fa-times-circle"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin: 0; color: #dc3545;">NO POSITION OPEN ❌</h3>
+                        <p style="margin: 5px 0 0 0; color: #666;">
+                            Last Action: {{ position_info.last_action|default('N/A') }}
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Entry Details -->
+            <div class="card">
+                <h3 class="section-title">Entry Details</h3>
+                <div class="info-box">
+                    <div class="info-title">Entry Nifty</div>
+                    <div class="info-value">{{ position_info.entry_nifty|default('N/A') }}</div>
+                    <div class="info-sub">Market entry level</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Combined Premium</div>
+                    <div class="info-value">
+                        {% if position_info.entry_combined_premium %}
+                            ₹{{ position_info.entry_combined_premium }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="info-sub">Total premium at entry</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Expiry</div>
+                    <div class="info-value">{{ position_info.current_expiry|default('N/A') }}</div>
+                    <div class="info-sub">Current expiry date</div>
+                </div>
+            </div>
+
+            <!-- P&L Details -->
+            <div class="card">
+                <h3 class="section-title">Profit & Loss</h3>
+                <div class="info-box">
+                    <div class="info-title">Current MTM</div>
+                    <div class="info-value 
+                        {% if position_info.current_mtm and position_info.current_mtm >= 0 %}profit{% else %}loss{% endif %}">
+                        {% if position_info.current_mtm is not none %}
+                            ₹{{ position_info.current_mtm }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="info-sub">Mark-to-market profit/loss</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Realized P&L</div>
+                    <div class="info-value 
+                        {% if position_info.realized_pnl and position_info.realized_pnl >= 0 %}profit{% else %}loss{% endif %}">
+                        {% if position_info.realized_pnl is not none %}
+                            ₹{{ position_info.realized_pnl }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="info-sub">Total realized profit/loss</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Trade Stats</div>
+                    <div class="info-value">
+                        {% if position_info.winning_trades is not none and position_info.total_trades is not none %}
+                            {{ position_info.winning_trades }}/{{ position_info.total_trades }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="info-sub">Winning/Total trades</div>
+                </div>
+            </div>
+
+            <!-- Bot Status -->
+            <div class="card">
+                <h3 class="section-title">Bot Status</h3>
+                <div class="info-box">
+                    <div class="info-title">Bot Status</div>
+                    <div class="info-value {% if bot_info.bot_active %}status-active{% else %}status-inactive{% endif %}">
+                        {{ bot_info.bot_status|default('UNKNOWN')|upper }}
+                    </div>
+                    <div class="info-sub">
+                        Started: 
+                        {% if bot_info.bot_started_at and bot_info.bot_started_at != 'N/A' %}
+                            {% set started_time = bot_info.bot_started_at|replace('T', ' ')|replace('+05:30', '') %}
+                            {{ started_time }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Trade Mode</div>
+                    <div class="info-value">{{ bot_info.trade_mode|default('UNKNOWN')|upper }}</div>
+                    <div class="info-sub">
+                        Paper Trade: 
+                        {% if bot_info.paper_trade %}
+                            Yes
+                        {% else %}
+                            No
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Broker</div>
+                    <div class="info-value">{{ bot_info.broker|default('NONE')|upper }}</div>
+                    <div class="info-sub">
+                        {% if bot_info.broker_connected %}
+                            <span class="status-active">Connected</span>
+                        {% else %}
+                            <span class="status-inactive">Not Connected</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strike Details -->
+        <div class="card">
+            <h2 class="section-title">Option Strike Details</h2>
+            <div class="grid">
+                <!-- Long Positions -->
+                <div>
+                    <h4><i class="fas fa-arrow-up" style="color: #28a745;"></i> Long Positions</h4>
+                    <table class="table">
+                        <tr>
+                            <th>Option</th>
+                            <th>Strike</th>
+                            <th>Premium</th>
+                        </tr>
+                        <tr>
+                            <td>CE Buy</td>
+                            <td>{{ position_info.buy_ce_strike|default('N/A') }}</td>
+                            <td>
+                                {% if position_info.buy_ce_premium %}
+                                    ₹{{ position_info.buy_ce_premium }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>PE Buy</td>
+                            <td>{{ position_info.buy_pe_strike|default('N/A') }}</td>
+                            <td>
+                                {% if position_info.buy_pe_premium %}
+                                    ₹{{ position_info.buy_pe_premium }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <!-- Short Positions -->
+                <div>
+                    <h4><i class="fas fa-arrow-down" style="color: #dc3545;"></i> Short Positions</h4>
+                    <table class="table">
+                        <tr>
+                            <th>Option</th>
+                            <th>Strike</th>
+                            <th>Premium</th>
+                        </tr>
+                        <tr>
+                            <td>CE Sell</td>
+                            <td>{{ position_info.short_ce_strike|default('N/A') }}</td>
+                            <td>
+                                {% if position_info.sell_ce_premium %}
+                                    ₹{{ position_info.sell_ce_premium }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>PE Sell</td>
+                            <td>{{ position_info.short_pe_strike|default('N/A') }}</td>
+                            <td>
+                                {% if position_info.sell_pe_premium %}
+                                    ₹{{ position_info.sell_pe_premium }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="card">
+            <h2 class="section-title">Additional Information</h2>
+            <div class="grid">
+                <div class="info-box">
+                    <div class="info-title">VIX at Entry</div>
+                    <div class="info-value">{{ position_info.real_vix_at_entry|default('N/A') }}</div>
+                    <div class="info-sub">Volatility Index</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">AI Confidence</div>
+                    <div class="info-value">
+                        {% if position_info.ai_confidence_at_entry is not none %}
+                            {{ (position_info.ai_confidence_at_entry * 100)|int }}%
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="info-sub">Confidence level at entry</div>
+                </div>
+                
+                <div class="info-box">
+                    <div class="info-title">Units</div>
+                    <div class="info-value">{{ bot_info.units|default('N/A') }}</div>
+                    <div class="info-sub">Trading units</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                <div class="info-title">Last Action</div>
+                <div style="font-size: 16px;">{{ position_info.last_action|default('N/A') }}</div>
+                <div class="info-sub">
+                    Time: 
+                    {% if position_info.last_action_time and position_info.last_action_time != 'N/A' %}
+                        {% set last_time = position_info.last_action_time|replace('T', ' ')|replace('+05:30', '') %}
+                        {{ last_time }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                    | Updated: 
+                    {% if position_info.updated_at and position_info.updated_at != 'N/A' %}
+                        {% set updated_time = position_info.updated_at|replace('T', ' ')|replace('+05:30', '') %}
+                        {{ updated_time }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            <p>FINSUTRA Admin Dashboard | Data updated from state.json file</p>
+            <p>File path: clients/{{ client.email|replace('@', '_at_') }}/state.json</p>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 30 seconds
+        setTimeout(() => {
+            window.location.reload();
+        }, 30000);
+        
+        // Keyboard shortcut (Alt+R for refresh)
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key === 'r') {
+                window.location.reload();
+            }
+        });
+    </script>
+</body>
+</html>

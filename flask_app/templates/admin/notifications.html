@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - FINSUTRA Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='finsutra-theme.css') }}">
+    <style>
+        .notification-item {
+            border-left: 4px solid;
+            transition: all 0.3s;
+        }
+        .notification-info { border-left-color: #17a2b8; }
+        .notification-success { border-left-color: #28a745; }
+        .notification-warning { border-left-color: #ffc107; }
+        .notification-error { border-left-color: #dc3545; }
+        .notification-critical { border-left-color: #dc3545; background: #f8d7da; }
+        .unread { background-color: #f8f9fa; }
+        .mark-all-read {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div class="admin-header">
+            <h1><i class="fas fa-bell"></i> Notifications & Alerts</h1>
+            <div class="header-actions">
+                <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+                <button class="btn btn-danger" onclick="clearAllNotifications()">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+            </div>
+        </div>
+
+        <!-- Notification Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h2 class="text-primary">{{ notifications|length }}</h2>
+                        <p class="text-muted">Total Notifications</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h2 class="text-warning">{{ unread_count }}</h2>
+                        <p class="text-muted">Unread</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h2 class="text-success">{{ today_count }}</h2>
+                        <p class="text-muted">Today</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h2 class="text-danger">{{ critical_count }}</h2>
+                        <p class="text-muted">Critical</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <ul class="nav nav-tabs mb-4">
+            <li class="nav-item">
+                <button class="nav-link active" onclick="filterNotifications('all')">
+                    All ({{ notifications|length }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="filterNotifications('unread')">
+                    Unread ({{ unread_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="filterNotifications('critical')">
+                    Critical ({{ critical_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="filterNotifications('system')">
+                    System
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="filterNotifications('client')">
+                    Client
+                </button>
+            </li>
+        </ul>
+
+        <!-- Notifications List -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Notifications</h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="markAllAsRead()">
+                        <i class="fas fa-check-double"></i> Mark All as Read
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if notifications %}
+                    <div class="list-group list-group-flush" id="notificationsList">
+                        {% for notification in notifications %}
+                        <div class="list-group-item notification-item 
+                                    notification-{{ notification.type }}
+                                    {{ 'unread' if not notification.read }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex">
+                                        {% if not notification.read %}
+                                        <span class="badge bg-primary me-2">NEW</span>
+                                        {% endif %}
+                                        <h6 class="mb-1">{{ notification.title }}</h6>
+                                    </div>
+                                    <p class="mb-1">{{ notification.message }}</p>
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock"></i> 
+                                            {{ notification.timestamp|timesince }} ago
+                                            {% if notification.source %}
+                                            • <i class="fas fa-{{ notification.source_icon }}"></i> 
+                                            {{ notification.source }}
+                                            {% endif %}
+                                        </small>
+                                        <div class="btn-group">
+                                            {% if not notification.read %}
+                                            <button class="btn btn-sm btn-outline-success" 
+                                                    onclick="markAsRead('{{ notification.id }}')">
+                                                <i class="fas fa-check"></i> Mark Read
+                                            </button>
+                                            {% endif %}
+                                            <button class="btn btn-sm btn-outline-danger" 
+                                                    onclick="deleteNotification('{{ notification.id }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <h5>No notifications</h5>
+                        <p class="text-muted">You're all caught up!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Alert Settings -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Alert Settings</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="emailAlerts" checked>
+                            <label class="form-check-label" for="emailAlerts">
+                                Email notifications
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="systemAlerts" checked>
+                            <label class="form-check-label" for="systemAlerts">
+                                System alerts
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="tradeAlerts" checked>
+                            <label class="form-check-label" for="tradeAlerts">
+                                Trading alerts
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="criticalOnly" checked>
+                            <label class="form-check-label" for="criticalOnly">
+                                Critical alerts only
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="soundAlerts">
+                            <label class="form-check-label" for="soundAlerts">
+                                Sound notifications
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="pushAlerts">
+                            <label class="form-check-label" for="pushAlerts">
+                                Push notifications
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="saveAlertSettings()">
+                    <i class="fas fa-save"></i> Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary mark-all-read" onclick="markAllAsRead()">
+        <i class="fas fa-check-double"></i> Mark All Read
+    </button>
+
+    <script>
+        function filterNotifications(filter) {
+            const items = document.querySelectorAll('.notification-item');
+            items.forEach(item => {
+                switch(filter) {
+                    case 'unread':
+                        item.style.display = item.classList.contains('unread') ? '' : 'none';
+                        break;
+                    case 'critical':
+                        item.style.display = item.classList.contains('notification-critical') ? '' : 'none';
+                        break;
+                    case 'system':
+                        item.style.display = item.textContent.toLowerCase().includes('system') ? '' : 'none';
+                        break;
+                    case 'client':
+                        item.style.display = item.textContent.toLowerCase().includes('client') ? '' : 'none';
+                        break;
+                    default:
+                        item.style.display = '';
+                }
+            });
+        }
+
+        function markAsRead(notificationId) {
+            fetch(`/admin/notification/${notificationId}/read`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const item = document.querySelector(`[onclick*="${notificationId}"]`).closest('.notification-item');
+                    item.classList.remove('unread');
+
+                    // Update unread count
+                    const unreadBadge = document.querySelector('button[onclick="filterNotifications(\'unread\')"]');
+                    const currentCount = parseInt(unreadBadge.textContent.match(/\((\d+)\)/)[1]);
+                    unreadBadge.textContent = `Unread (${currentCount - 1})`;
+                }
+            });
+        }
+
+        function markAllAsRead() {
+            if (confirm('Mark all notifications as read?')) {
+                fetch('/admin/notifications/mark-all-read', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.querySelectorAll('.unread').forEach(item => {
+                            item.classList.remove('unread');
+                        });
+                        document.querySelector('button[onclick="filterNotifications(\'unread\')"]')
+                            .textContent = 'Unread (0)';
+                    }
+                });
+            }
+        }
+
+        function deleteNotification(notificationId) {
+            if (confirm('Delete this notification?')) {
+                fetch(`/admin/notification/${notificationId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const item = document.querySelector(`[onclick*="${notificationId}"]`).closest('.notification-item');
+                        item.remove();
+                    }
+                });
+            }
+        }
+
+        function clearAllNotifications() {
+            if (confirm('Clear all notifications? This cannot be undone.')) {
+                fetch('/admin/notifications/clear-all', {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('notificationsList').innerHTML = `
+                            <div class="text-center py-5">
+                                <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                                <h5>No notifications</h5>
+                                <p class="text-muted">You're all caught up!</p>
+                            </div>
+                        `;
+                    }
+                });
+            }
+        }
+
+        function saveAlertSettings() {
+            const settings = {
+                email_alerts: document.getElementById('emailAlerts').checked,
+                system_alerts: document.getElementById('systemAlerts').checked,
+                trade_alerts: document.getElementById('tradeAlerts').checked,
+                critical_only: document.getElementById('criticalOnly').checked,
+                sound_alerts: document.getElementById('soundAlerts').checked,
+                push_alerts: document.getElementById('pushAlerts').checked
+            };
+
+            fetch('/admin/save-alert-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(settings)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ Alert settings saved!');
+                }
+            });
+        }
+
+        // Auto-refresh every 30 seconds for new notifications
+        setInterval(() => {
+            fetch('/admin/check-new-notifications')
+            .then(response => response.json())
+            .then(data => {
+                if (data.has_new) {
+                    location.reload();
+                }
+            });
+        }, 30000);
+    </script>
+</body>
+</html>

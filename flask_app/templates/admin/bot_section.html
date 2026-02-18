@@ -1,0 +1,312 @@
+<!-- Bot Control Section -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-gradient-primary text-white">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-robot me-2"></i>Trading Bot Control</h5>
+            <span id="botStatusBadge" class="badge bg-light text-dark">Inactive</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Bot Stats -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-2">Virtual Balance</h6>
+                        <h4 id="virtualBalance" class="text-primary">₹0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-2">Realized P&L</h6>
+                        <h4 id="realizedPnl" class="text-success">₹0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-2">Unrealized P&L</h6>
+                        <h4 id="unrealizedPnl" class="text-warning">₹0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6 mb-3">
+                <div class="card border-0 bg-light">
+                    <div class="card-body text-center">
+                        <h6 class="text-muted mb-2">Total P&L</h6>
+                        <h4 id="totalPnl" class="text-info">₹0</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bot Controls -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="d-grid gap-2 d-md-block">
+                    <button id="startBotBtn" class="btn btn-success btn-lg me-2 mb-2" onclick="startBot()">
+                        <i class="fas fa-play me-2"></i>Start Bot
+                    </button>
+                    <button id="stopBotBtn" class="btn btn-danger btn-lg mb-2" onclick="stopBot()" disabled>
+                        <i class="fas fa-stop me-2"></i>Stop Bot
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-primary" onclick="loadBotStatus()">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="testTrade()">
+                        <i class="fas fa-vial me-2"></i>Test Trade
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Open Positions -->
+        <div class="mt-4">
+            <h6><i class="fas fa-chart-line me-2"></i>Open Positions</h6>
+            <div id="positionsContainer" class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Side</th>
+                            <th>Entry Price</th>
+                            <th>Current Price</th>
+                            <th>Quantity</th>
+                            <th>P&L</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positionsBody">
+                        <tr id="noPositionsRow">
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                                No open positions
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer bg-light">
+        <small class="text-muted">
+            <i class="fas fa-info-circle me-1"></i>
+            Bot Status: <span id="botStatusText">Loading...</span> | 
+            Last Updated: <span id="lastUpdated">--:--:--</span>
+        </small>
+    </div>
+</div>
+
+<!-- JavaScript for Bot Control -->
+<script>
+// Format currency
+function formatCurrency(amount) {
+    return '₹' + new Intl.NumberFormat('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(amount);
+}
+
+// Load bot status
+function loadBotStatus() {
+    fetch('/client/bot/status')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                console.error('Error:', data.error);
+                return;
+            }
+
+            // Update status badge
+            const statusBadge = document.getElementById('botStatusBadge');
+            const statusText = document.getElementById('botStatusText');
+            const startBtn = document.getElementById('startBotBtn');
+            const stopBtn = document.getElementById('stopBotBtn');
+
+            if (data.bot_active) {
+                statusBadge.className = 'badge bg-success';
+                statusBadge.textContent = 'Active';
+                statusText.textContent = 'Active';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                statusBadge.className = 'badge bg-secondary';
+                statusBadge.textContent = 'Inactive';
+                statusText.textContent = 'Inactive';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+
+            // Update balances
+            document.getElementById('virtualBalance').textContent = formatCurrency(data.virtual_balance);
+            document.getElementById('realizedPnl').textContent = formatCurrency(data.realized_pnl);
+            document.getElementById('unrealizedPnl').textContent = formatCurrency(data.unrealized_pnl);
+            document.getElementById('totalPnl').textContent = formatCurrency(data.total_pnl);
+
+            // Update positions table
+            updatePositionsTable(data.positions);
+
+            // Update timestamp
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+        })
+        .catch(error => {
+            console.error('Error loading bot status:', error);
+            document.getElementById('botStatusText').textContent = 'Error';
+        });
+}
+
+// Update positions table
+function updatePositionsTable(positions) {
+    const tbody = document.getElementById('positionsBody');
+    const noPositionsRow = document.getElementById('noPositionsRow');
+
+    if (!positions || positions.length === 0) {
+        noPositionsRow.style.display = '';
+        return;
+    }
+
+    noPositionsRow.style.display = 'none';
+    tbody.innerHTML = '';
+
+    positions.forEach(pos => {
+        const pnl = pos.pnl || 0;
+        const pnlClass = pnl >= 0 ? 'text-success' : 'text-danger';
+        const pnlSign = pnl >= 0 ? '+' : '';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${pos.symbol || 'N/A'}</td>
+            <td>
+                <span class="badge ${pos.action === 'BUY' ? 'bg-success' : 'bg-danger'}">
+                    ${pos.action || 'N/A'}
+                </span>
+            </td>
+            <td>₹${(pos.entry_price || 0).toFixed(2)}</td>
+            <td>₹${(pos.current_price || pos.entry_price || 0).toFixed(2)}</td>
+            <td>${pos.quantity || 0}</td>
+            <td class="${pnlClass}">${pnlSign}₹${Math.abs(pnl).toFixed(2)}</td>
+            <td>
+                <button class="btn btn-sm btn-outline-danger" 
+                        onclick="closePosition(${pos.id}, ${pos.current_price || pos.entry_price || 0})">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// Start bot
+function startBot() {
+    if (!confirm('Start trading bot?')) return;
+
+    fetch('/client/bot/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            loadBotStatus();
+        } else {
+            alert('Error: ' + (data.error || 'Failed to start bot'));
+        }
+    })
+    .catch(error => {
+        console.error('Error starting bot:', error);
+        alert('Error starting bot');
+    });
+}
+
+// Stop bot
+function stopBot() {
+    if (!confirm('Stop trading bot? This will close all open positions.')) return;
+
+    fetch('/client/bot/stop', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            loadBotStatus();
+        } else {
+            alert('Error: ' + (data.error || 'Failed to stop bot'));
+        }
+    })
+    .catch(error => {
+        console.error('Error stopping bot:', error);
+        alert('Error stopping bot');
+    });
+}
+
+// Close position
+function closePosition(positionId, currentPrice) {
+    const exitPrice = prompt('Enter exit price:', currentPrice.toFixed(2));
+    if (!exitPrice) return;
+
+    fetch(`/client/bot/close-position/${positionId}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ exit_price: parseFloat(exitPrice) })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Position closed successfully! P&L: ' + formatCurrency(data.pnl || 0));
+            loadBotStatus();
+        } else {
+            alert('Error: ' + (data.error || 'Failed to close position'));
+        }
+    })
+    .catch(error => {
+        console.error('Error closing position:', error);
+        alert('Error closing position');
+    });
+}
+
+// Test trade
+function testTrade() {
+    if (!confirm('Execute a test trade? This will buy NIFTY at ₹100.')) return;
+
+    fetch('/client/bot/test-trade', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            symbol: 'NIFTY25DEC22500CE',
+            action: 'BUY',
+            price: 100.0
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Test trade executed successfully!');
+            loadBotStatus();
+        } else {
+            alert('Error: ' + (data.error || 'Test trade failed'));
+        }
+    })
+    .catch(error => {
+        console.error('Error executing test trade:', error);
+        alert('Error executing test trade');
+    });
+}
+
+// Auto-refresh every 10 seconds
+setInterval(loadBotStatus, 10000);
+
+// Initial load
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(loadBotStatus, 1000);
+});
+</script>

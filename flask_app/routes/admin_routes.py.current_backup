@@ -1,0 +1,586 @@
+from flask import Blueprint, render_template, request, redirect, session, url_for, flash, jsonify
+from db.database import get_db
+from bson import ObjectId
+from datetime import datetime, timedelta
+import random
+import string
+
+# ========== ADD THESE IMPORTS ==========
+from trading_engine.virtual_engine import VirtualEngine
+from trading_engine.position_masker import PositionMasker
+from db.virtual_positions import VirtualPositionManager
+import traceback
+# =======================================
+
+admin_bp = Blueprint('admin', __name__, template_folder="../templates/admin")
+
+# ========== INITIALIZE VIRTUAL ENGINE ==========
+try:
+    virtual_engine = VirtualEngine(tick_interval=60)
+    position_masker = PositionMasker()
+    virtual_position_manager = VirtualPositionManager()
+    VIRTUAL_ENGINE_AVAILABLE = True
+    print("✅ Virtual Engine initialized for admin")
+except Exception as e:
+    print(f"❌ Virtual Engine initialization failed: {e}")
+    print(traceback.format_exc())
+    VIRTUAL_ENGINE_AVAILABLE = False
+    virtual_engine = None
+    position_masker = None
+    virtual_position_manager = None
+
+# Admin Login
+@admin_bp.route('/login', methods=['GET', 'POST'])
+def admin_login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+
+        if username == 'admin' and password == 'admin123':
+            session['admin_logged_in'] = True
+            session['admin_username'] = username
+            flash('Admin login successful!', 'success')
+            return redirect(url_for('admin.admin_dashboard'))
+        else:
+            return render_template("admin_login.html", error="Invalid credentials")
+
+    return render_template("admin_login.html")
+
+# Admin Dashboard - UPDATED WITH VIRTUAL TRADING DATA
+@admin_bp.route('/dashboard')
+def admin_dashboard():
+    if not session.get('admin_logged_in'):
+        flash('Please login as admin first', 'error')
+        return redirect(url_for('admin.admin_login'))
+
+    try:
+        db = get_db()
+        if db is None:
+            flash('Database connection error', 'error')
+            return render_template("admin_dashboard.html")
+
+        # Get all clients
+        clients_cursor = db.users.find({"role": "client"}).sort("created_at", -1)
+        clients = []
+
+        for client in clients_cursor:
+            client_id = str(client.get('_id', ''))
+            client_code = client.get('client_code', 'Not assigned')
+
+            # Get virtual trading data
+            virtual_data = {}
+            if VIRTUAL_ENGINE_AVAILABLE and client_code:
+                try:
+                    position = virtual_position_manager.get_position(client_code)
+                    if position:
+                        virtual_data = {
+                            'position_open': position.get('position_state', {}).get('position_open', False),
+                            'current_mtm': position.get('position_state', {}).get('current_mtm', 0),
+                            'total_pnl': position.get('total_pnl', 0),
+                            'virtual_units': position.get('selected_units', 1),
+                            'virtual_enabled': position.get('status') == 'active'
+                        }
+                except Exception as e:
+                    print(f"Error getting virtual data for {client_code}: {e}")
+
+            formatted_client = {
+                'id': client_id,
+                'name': client.get('name', 'N/A'),
+                'email': client.get('email', 'N/A'),
+                'phone': client.get('phone', 'No phone'),
+                'client_code': client_code,
+                'status': client.get('status', 'inactive').capitalize(),
+                'risk_profile_completed': client.get('risk_profile_completed', False),
+                'created_at': client.get('created_at', datetime.now()),
+                'last_login': client.get('last_login'),
+                'expiry_date': client.get('expiry_date'),
+                'investment_amount': client.get('investment_amount', 0),
+                'current_balance': client.get('current_balance', 0),
+                'total_profit': client.get('total_profit', 0),
+                'virtual_data': virtual_data
+            }
+
+            # Format dates
+            if formatted_client['created_at'] and isinstance(formatted_client['created_at'], datetime):
+                formatted_client['created_at_str'] = formatted_client['created_at'].strftime("%Y-%m-%d")
+
+            if formatted_client['last_login'] and isinstance(formatted_client['last_login'], datetime):
+                formatted_client['last_login_str'] = formatted_client['last_login'].strftime("%Y-%m-%d %H:%M")
+            else:
+                formatted_client['last_login_str'] = 'Never'
+
+            if formatted_client['expiry_date'] and isinstance(formatted_client['expiry_date'], datetime):
+                formatted_client['expiry_date_str'] = formatted_client['expiry_date'].strftime("%Y-%m-%d")
+            else:
+                formatted_client['expiry_date_str'] = 'Not set'
+
+            clients.append(formatted_client)
+
+        # Calculate statistics
+        total_clients = len(clients)
+        active_clients = len([c for c in clients if c.get('status', '').lower() == 'active'])
+        total_investment = sum([c.get('investment_amount', 0) for c in clients])
+        total_profit = sum([c.get('total_profit', 0) for c in clients])
+
+        # Virtual trading statistics
+        virtual_stats = {}
+        if VIRTUAL_ENGINE_AVAILABLE:
+            try:
+                all_virtual = virtual_position_manager.get_all_positions()
+                virtual_active = len([p for p in all_virtual if p.get('status') == 'active'])
+                virtual_open_positions = len([p for p in all_virtual if p.get('position_state', {}).get('position_open', False)])
+                total_virtual_pnl = sum([p.get('total_pnl', 0) for p in all_virtual])
+
+                virtual_stats = {
+                    'total_virtual_clients': len(all_virtual),
+                    'virtual_active': virtual_active,
+                    'virtual_open_positions': virtual_open_positions,
+                    'total_virtual_pnl': total_virtual_pnl,
+                    'engine_running': virtual_engine.is_running if virtual_engine else False,
+                    'market_data': virtual_engine.market_data if virtual_engine else {}
+                }
+            except Exception as e:
+                print(f"Error calculating virtual stats: {e}")
+                virtual_stats = {'error': str(e)}
+
+        context = {
+            'total_clients': total_clients,
+            'active_clients': active_clients,
+            'total_investment': total_investment,
+            'total_profit': total_profit,
+            'username': session.get('admin_username', 'Admin'),
+            'compliance_stats': {'next_archive': 'Not scheduled', 'last_archive': 'Never'},
+            'clients': clients,
+            'virtual_stats': virtual_stats,
+            'virtual_engine_available': VIRTUAL_ENGINE_AVAILABLE
+        }
+
+        return render_template("admin_dashboard.html", **context)
+
+    except Exception as e:
+        print(f"Admin dashboard error: {e}")
+        flash('An error occurred', 'error')
+        return render_template("admin_dashboard.html")
+
+# ========== NEW VIRTUAL TRADING ADMIN APIs ==========
+
+# API 1: Get all virtual positions (UNMASKED - Admin view)
+@admin_bp.route('/api/virtual/all-positions')
+def get_all_virtual_positions():
+    """Get all virtual positions (UNMASKED for admin)"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    if not VIRTUAL_ENGINE_AVAILABLE:
+        return jsonify({'error': 'Virtual engine not available'}), 503
+
+    try:
+        # Get all positions (no masking for admin)
+        positions = virtual_position_manager.get_all_positions()
+
+        # Format for response
+        formatted_positions = []
+        for pos in positions:
+            formatted_positions.append({
+                'client_code': pos.get('client_code'),
+                'status': pos.get('status'),
+                'position_open': pos.get('position_state', {}).get('position_open', False),
+                'entry_time': pos.get('position_state', {}).get('entry_time'),
+                'entry_nifty': pos.get('position_state', {}).get('entry_nifty', 0),
+                'current_nifty': virtual_engine.market_data.get('nifty_ltp', 0) if virtual_engine else 0,
+                'current_mtm': pos.get('position_state', {}).get('current_mtm', 0),
+                'total_pnl': pos.get('total_pnl', 0),
+                'selected_units': pos.get('selected_units', 1),
+                'cooling_until': pos.get('cooling_until'),
+                'updated_at': pos.get('updated_at')
+            })
+
+        return jsonify({
+            'success': True,
+            'total_positions': len(positions),
+            'positions': formatted_positions,
+            'market_data': virtual_engine.market_data if virtual_engine else {},
+            'engine_running': virtual_engine.is_running if virtual_engine else False
+        })
+
+    except Exception as e:
+        print(f"Error getting all virtual positions: {e}")
+        return jsonify({'error': str(e), 'success': False}), 500
+
+# API 2: Start/Stop virtual engine
+@admin_bp.route('/api/virtual/engine/<action>', methods=['POST'])
+def control_virtual_engine(action):
+    """Start or stop virtual trading engine"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    if not VIRTUAL_ENGINE_AVAILABLE:
+        return jsonify({'error': 'Virtual engine not available'}), 503
+
+    try:
+        if action == 'start':
+            if virtual_engine and not virtual_engine.is_running:
+                # Start engine in background
+                import threading
+                engine_thread = threading.Thread(target=virtual_engine.run, daemon=True)
+                engine_thread.start()
+                message = "Virtual engine started"
+            else:
+                message = "Virtual engine already running"
+                return jsonify({'success': False, 'message': message}), 400
+
+        elif action == 'stop':
+            if virtual_engine and virtual_engine.is_running:
+                virtual_engine.stop()
+                message = "Virtual engine stopped"
+            else:
+                message = "Virtual engine already stopped"
+                return jsonify({'success': False, 'message': message}), 400
+
+        elif action == 'status':
+            status = {
+                'is_running': virtual_engine.is_running if virtual_engine else False,
+                'tick_interval': virtual_engine.tick_interval if virtual_engine else 60,
+                'market_hours': virtual_engine.is_market_hours() if virtual_engine else False,
+                'last_tick': virtual_engine.market_data.get('last_update') if virtual_engine else None
+            }
+            return jsonify({'success': True, 'status': status})
+
+        else:
+            return jsonify({'error': 'Invalid action', 'success': False}), 400
+
+        return jsonify({'success': True, 'message': message})
+
+    except Exception as e:
+        print(f"Error controlling virtual engine: {e}")
+        return jsonify({'error': str(e), 'success': False}), 500
+
+# API 3: Force exit position
+@admin_bp.route('/api/virtual/force-exit/<client_code>', methods=['POST'])
+def force_exit_position(client_code):
+    """Force exit a virtual position (admin only)"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    if not VIRTUAL_ENGINE_AVAILABLE:
+        return jsonify({'error': 'Virtual engine not available'}), 503
+
+    try:
+        # Get current position
+        position = virtual_position_manager.get_position(client_code)
+        if not position or not position.get('position_state', {}).get('position_open', False):
+            return jsonify({'error': 'No open position found', 'success': False}), 404
+
+        # Get exit price (current market or manual)
+        data = request.get_json() or {}
+        exit_price = data.get('exit_price')
+        if not exit_price and virtual_engine:
+            exit_price = virtual_engine.market_data.get('nifty_ltp', 0)
+
+        # Calculate P&L
+        entry_price = position.get('position_state', {}).get('entry_nifty', 0)
+        pnl = exit_price - entry_price if exit_price and entry_price else 0
+
+        # Update position
+        update_result = virtual_position_manager.close_position(
+            client_code, 
+            exit_price, 
+            "Admin forced exit",
+            pnl
+        )
+
+        if update_result:
+            return jsonify({
+                'success': True,
+                'message': f'Position closed for {client_code}',
+                'exit_price': exit_price,
+                'pnl': pnl
+            })
+        else:
+            return jsonify({'error': 'Failed to close position', 'success': False}), 500
+
+    except Exception as e:
+        print(f"Error force exiting position: {e}")
+        return jsonify({'error': str(e), 'success': False}), 500
+
+# API 4: Get virtual engine statistics
+@admin_bp.route('/api/virtual/engine-stats')
+def get_virtual_engine_stats():
+    """Get detailed virtual engine statistics"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    try:
+        if not VIRTUAL_ENGINE_AVAILABLE:
+            return jsonify({
+                'success': True,
+                'engine_available': False,
+                'message': 'Virtual engine not initialized'
+            })
+
+        # Get all virtual positions
+        all_positions = virtual_position_manager.get_all_positions()
+
+        # Calculate statistics
+        total_clients = len(all_positions)
+        active_clients = len([p for p in all_positions if p.get('status') == 'active'])
+        open_positions = len([p for p in all_positions if p.get('position_state', {}).get('position_open', False)])
+        cooling_clients = len([p for p in all_positions if p.get('cooling_until') and 
+                               datetime.fromisoformat(p['cooling_until'].replace('Z', '+00:00')) > datetime.now()])
+
+        # Calculate P&L statistics
+        total_pnl = sum([p.get('total_pnl', 0) for p in all_positions])
+        today_pnl = 0  # Could be calculated based on today's trades
+
+        # Get trade history for all clients
+        all_trades = []
+        for pos in all_positions:
+            client_code = pos.get('client_code')
+            trades = virtual_position_manager.get_trade_history(client_code, limit=100)
+            all_trades.extend(trades)
+
+        # Trade statistics
+        total_trades = len(all_trades)
+        winning_trades = sum(1 for trade in all_trades if trade.get('pnl', 0) > 0)
+        losing_trades = total_trades - winning_trades
+        win_rate = (winning_trades / total_trades * 100) if total_trades > 0 else 0
+
+        stats = {
+            'engine_available': True,
+            'engine_running': virtual_engine.is_running if virtual_engine else False,
+            'market_hours': virtual_engine.is_market_hours() if virtual_engine else False,
+            'tick_interval': virtual_engine.tick_interval if virtual_engine else 60,
+
+            'clients': {
+                'total': total_clients,
+                'active': active_clients,
+                'with_open_positions': open_positions,
+                'in_cooling': cooling_clients,
+                'idle': active_clients - open_positions - cooling_clients
+            },
+
+            'performance': {
+                'total_pnl': total_pnl,
+                'today_pnl': today_pnl,
+                'avg_pnl_per_client': total_pnl / total_clients if total_clients > 0 else 0,
+                'total_trades': total_trades,
+                'winning_trades': winning_trades,
+                'losing_trades': losing_trades,
+                'win_rate': round(win_rate, 2)
+            },
+
+            'market_data': virtual_engine.market_data if virtual_engine else {},
+            'last_update': datetime.now().isoformat()
+        }
+
+        return jsonify({'success': True, 'stats': stats})
+
+    except Exception as e:
+        print(f"Error getting virtual engine stats: {e}")
+        return jsonify({'error': str(e), 'success': False}), 500
+
+# API 5: Add virtual trading client
+@admin_bp.route('/api/virtual/add-client', methods=['POST'])
+def add_virtual_client():
+    """Add new client to virtual trading"""
+    if not session.get('admin_logged_in'):
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    try:
+        data = request.get_json()
+
+        # Required fields
+        client_code = data.get('client_code')
+        selected_units = data.get('selected_units', 1)
+        initial_balance = data.get('initial_balance', 1000000)
+
+        if not client_code:
+            return jsonify({'error': 'Client code is required', 'success': False}), 400
+
+        # Check if client exists in main users
+        db = get_db()
+        main_client = db.users.find_one({"client_code": client_code})
+        if not main_client:
+            return jsonify({
+                'error': f'Client {client_code} not found in main database',
+                'success': False
+            }), 404
+
+        # Check if already exists in virtual trading
+        existing = virtual_position_manager.get_position(client_code)
+        if existing:
+            return jsonify({
+                'error': f'Client {client_code} already in virtual trading',
+                'success': False
+            }), 400
+
+        # Create virtual client
+        virtual_client = {
+            'client_code': client_code,
+            'status': 'active',
+            'trade_mode': 'virtual',
+            'selected_units': selected_units,
+            'total_pnl': 0.0,
+            'initial_balance': initial_balance,
+            'created_at': datetime.now(),
+            'updated_at': datetime.now(),
+            'position_state': {
+                'position_open': False,
+                'current_mtm': 0.0,
+                'realized_mtm': 0.0
+            }
+        }
+
+        # Insert into virtual positions
+        result = virtual_position_manager.create_client(virtual_client)
+
+        if result:
+            return jsonify({
+                'success': True,
+                'message': f'Client {client_code} added to virtual trading',
+                'client': {
+                    'client_code': client_code,
+                    'selected_units': selected_units,
+                    'initial_balance': initial_balance,
+                    'status': 'active'
+                }
+            })
+        else:
+            return jsonify({'error': 'Failed to add client', 'success': False}), 500
+
+    except Exception as e:
+        print(f"Error adding virtual client: {e}")
+        return jsonify({'error': str(e), 'success': False}), 500
+
+# ========== EXISTING ROUTES (KEEP AS IS) ==========
+
+# Simple Dashboard
+@admin_bp.route('/dashboard-simple')
+def admin_dashboard_simple():
+    if not session.get('admin_logged_in'):
+        flash('Please login as admin first', 'error')
+        return redirect(url_for('admin.admin_login'))
+    return render_template("admin_dashboard_simple.html")
+
+# Edit Client
+@admin_bp.route('/edit-client/<client_id>')
+def edit_client(client_id):
+    if not session.get('admin_logged_in'):
+        flash('Please login as admin first', 'error')
+        return redirect(url_for('admin.admin_login'))
+
+    try:
+        db = get_db()
+        if db is None:
+            flash('Database connection error', 'error')
+            return redirect(url_for('admin.admin_dashboard'))
+
+        client = db.users.find_one({"_id": ObjectId(client_id)})
+        if not client:
+            flash('Client not found', 'error')
+            return redirect(url_for('admin.admin_dashboard'))
+
+        client['_id'] = str(client['_id'])
+        if 'created_at' in client and isinstance(client['created_at'], datetime):
+            client['created_at'] = client['created_at'].strftime("%Y-%m-%d")
+
+        return render_template("edit_client.html", client=client)
+
+    except Exception as e:
+        print(f"Edit client error: {e}")
+        flash('An error occurred', 'error')
+        return redirect(url_for('admin.admin_dashboard'))
+
+# Client Details - UPDATED WITH VIRTUAL DATA
+@admin_bp.route('/client/<client_code>')
+def client_detail(client_code):
+    if not session.get('admin_logged_in'):
+        flash('Please login as admin first', 'error')
+        return redirect(url_for('admin.admin_login'))
+
+    try:
+        db = get_db()
+        if db is None:
+            flash('Database connection error', 'error')
+            return redirect(url_for('admin.admin_dashboard'))
+
+        client = db.users.find_one({"client_code": client_code})
+        if not client:
+            flash('Client not found', 'error')
+            return redirect(url_for('admin.admin_dashboard'))
+
+        client['_id'] = str(client['_id'])
+        if 'created_at' in client and isinstance(client['created_at'], datetime):
+            client['created_at'] = client['created_at'].strftime("%Y-%m-%d %H:%M:%S")
+
+        # Get virtual trading data
+        virtual_data = {}
+        if VIRTUAL_ENGINE_AVAILABLE:
+            try:
+                virtual_position = virtual_position_manager.get_position(client_code)
+                if virtual_position:
+                    virtual_data = {
+                        'position_open': virtual_position.get('position_state', {}).get('position_open', False),
+                        'entry_time': virtual_position.get('position_state', {}).get('entry_time'),
+                        'current_mtm': virtual_position.get('position_state', {}).get('current_mtm', 0),
+                        'total_pnl': virtual_position.get('total_pnl', 0),
+                        'selected_units': virtual_position.get('selected_units', 1),
+                        'status': virtual_position.get('status'),
+                        'cooling_until': virtual_position.get('cooling_until'),
+                        'trade_history': virtual_position_manager.get_trade_history(client_code, limit=10)
+                    }
+            except Exception as e:
+                print(f"Error getting virtual data for client detail: {e}")
+                virtual_data = {'error': str(e)}
+
+        stats = {
+            'total_trades': client.get('total_trades', 0),
+            'winning_trades': client.get('winning_trades', 0),
+            'losing_trades': client.get('losing_trades', 0),
+            'total_profit': client.get('total_profit', 0),
+            'success_rate': 0,
+            'avg_trade_profit': 0,
+            'total_fees': client.get('total_fees', 0),
+            'monthly_fees': client.get('monthly_fees', 0),
+            'total_investment': client.get('investment_amount', 0),
+            'current_balance': client.get('current_balance', 0)
+        }
+
+        if stats['total_trades'] > 0:
+            stats['success_rate'] = (stats['winning_trades'] / stats['total_trades']) * 100
+            stats['avg_trade_profit'] = stats['total_profit'] / stats['total_trades']
+
+        compliance_data = {
+            'kyc_status': 'Verified' if client.get('kyc_verified') else 'Pending',
+            'pan_number': client.get('pan_number', 'Not provided'),
+            'aadhaar_number': client.get('aadhaar_number', 'Not provided'),
+            'bank_verified': client.get('bank_verified', False),
+            'last_compliance_check': client.get('last_compliance_check', 'Never'),
+            'sebi_compliant': client.get('sebi_compliant', True)
+        }
+
+        return render_template("client_detail.html", 
+                             client=client, 
+                             stats=stats, 
+                             compliance_data=compliance_data,
+                             virtual_data=virtual_data,
+                             virtual_engine_available=VIRTUAL_ENGINE_AVAILABLE)
+
+    except Exception as e:
+        print(f"Client detail error: {e}")
+        flash('An error occurred', 'error')
+        return redirect(url_for('admin.admin_dashboard'))
+
+# [Rest of the existing routes remain the same...]
+# Client Data Folder, Delete Client, Toggle Status, Toggle Bot, etc.
+# ... (all your existing routes from line 150 onwards)
+
+# Admin Logout
+@admin_bp.route('/logout')
+def admin_logout():
+    session.clear()
+    flash('Admin logged out successfully', 'success')
+    return redirect(url_for('admin.admin_login'))
+
+# [Keep all your other existing routes as they are]
+# ... (lines 150 to the end of your file)

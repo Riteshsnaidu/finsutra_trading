@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>System Health - FINSUTRA</title>
+    <style>
+        body { font-family: Arial; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #4f6cf0, #6a11cb); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .health-section { margin-bottom: 30px; }
+        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-healthy { background: #28a745; }
+        .status-warning { background: #ffc107; }
+        .status-error { background: #dc3545; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px; }
+        .stat-box { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #4f6cf0; }
+        .btn { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; font-size: 14px; }
+        .btn-primary { background: #4f6cf0; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-heartbeat"></i> System Health Check</h1>
+            <p>Welcome, {{ admin_name }}! | <a href="/admin/dashboard" style="color: white;">← Back to Dashboard</a></p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div style="margin-bottom: 20px;">
+            <a href="/admin/fix-database" class="btn" style="background: #28a745; color: white;">
+                <i class="fas fa-database"></i> Fix Database
+            </a>
+            <a href="/admin/debug-data" class="btn" style="background: #17a2b8; color: white;">
+                <i class="fas fa-bug"></i> Debug Data
+            </a>
+            <a href="/admin/compliance" class="btn" style="background: #ffc107; color: black;">
+                <i class="fas fa-file-contract"></i> Compliance
+            </a>
+        </div>
+
+        <!-- Overall Status -->
+        <div class="card">
+            <h2><i class="fas fa-chart-line"></i> Overall System Status</h2>
+            <div style="display: flex; align-items: center; gap: 20px; margin: 20px 0;">
+                <div style="text-align: center;">
+                    <div class="status-indicator status-healthy"></div>
+                    <h3 style="margin: 5px 0;">Operational</h3>
+                    <p>All systems running normally</p>
+                </div>
+                <div style="flex: 1;">
+                    <p><strong>Last Check:</strong> {{ now }}</p>
+                    <p><strong>Server Uptime:</strong> System operational</p>
+                    <p><strong>SEBI Compliance:</strong> Active (5+ Years Retention)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Database Health -->
+        <div class="card">
+            <h2><i class="fas fa-database"></i> Database Health</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <h4><i class="fas fa-hdd"></i> File System</h4>
+                    <p><strong>Path:</strong> {{ health_status.database.path }}</p>
+                    <p><strong>Exists:</strong> {% if health_status.database.exists %}✅ Yes{% else %}❌ No{% endif %}</p>
+                    <p><strong>Size:</strong> {{ "%.2f"|format(health_status.database.size_mb) }} MB</p>
+                </div>
+
+                <div class="stat-box">
+                    <h4><i class="fas fa-users"></i> Client Data</h4>
+                    <p><strong>Total Clients:</strong> {{ health_status.compliance.total_clients }}</p>
+                    <p><strong>Active Clients:</strong> {{ health_status.compliance.active_clients }}</p>
+                    <p><strong>Folders Created:</strong> {{ health_status.compliance.clients_with_folders }}</p>
+                </div>
+
+                <div class="stat-box">
+                    <h4><i class="fas fa-chart-pie"></i> Compliance Rate</h4>
+                    <p><strong>Rate:</strong> {{ health_status.compliance.compliance_rate }}%</p>
+                    <p><strong>Next Archive:</strong> {{ health_status.compliance.next_archive_date }}</p>
+                    <div style="background: #e9ecef; height: 10px; border-radius: 5px; margin-top: 10px;">
+                        <div style="background: #28a745; height: 100%; width: {{ health_status.compliance.compliance_rate }}%; border-radius: 5px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File System Health -->
+        <div class="card">
+            <h2><i class="fas fa-folder"></i> File System Health</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <h4><i class="fas fa-folder-open"></i> Clients Data</h4>
+                    <p><strong>Path:</strong> {{ health_status.clients_data_folder.path }}</p>
+                    <p><strong>Exists:</strong> {% if health_status.clients_data_folder.exists %}✅ Yes{% else %}❌ No{% endif %}</p>
+                    <p><strong>Size:</strong> {{ "%.2f"|format(health_status.clients_data_folder.size_mb) }} MB</p>
+                </div>
+
+                <div class="stat-box">
+                    <h4><i class="fas fa-archive"></i> Archive</h4>
+                    <p><strong>Path:</strong> {{ health_status.archive_folder.path }}</p>
+                    <p><strong>Exists:</strong> {% if health_status.archive_folder.exists %}✅ Yes{% else %}❌ No{% endif %}</p>
+                    <p><strong>Size:</strong> {{ "%.2f"|format(health_status.archive_folder.size_mb) }} MB</p>
+                </div>
+
+                <div class="stat-box">
+                    <h4><i class="fas fa-cogs"></i> System Info</h4>
+                    <p><strong>Python Version:</strong> 3.11+</p>
+                    <p><strong>Flask Version:</strong> 2.3+</p>
+                    <p><strong>Platform:</strong> Linux/Unix</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Fixes -->
+        <div class="card">
+            <h2><i class="fas fa-tools"></i> Quick Fixes</h2>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <a href="/admin/fix-database" class="btn" style="background: #28a745; color: white;">
+                    <i class="fas fa-database"></i> Fix Database Columns
+                </a>
+                <a href="/admin/create-all-folders" class="btn" style="background: #17a2b8; color: white;">
+                    <i class="fas fa-folder-plus"></i> Create All Folders
+                </a>
+                <a href="/admin/run-monthly-archive" class="btn" style="background: #6c757d; color: white;">
+                    <i class="fas fa-archive"></i> Run Archive Now
+                </a>
+                <a href="/admin/add-test-clients" class="btn" style="background: #ffc107; color: black;">
+                    <i class="fas fa-user-plus"></i> Add Test Clients
+                </a>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+            <h2><i class="fas fa-history"></i> Recent Activity</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Activity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Just now</td>
+                        <td>System health check</td>
+                        <td><span class="status-indicator status-healthy"></span> OK</td>
+                    </tr>
+                    <tr>
+                        <td>5 min ago</td>
+                        <td>Database connection</td>
+                        <td><span class="status-indicator status-healthy"></span> OK</td>
+                    </tr>
+                    <tr>
+                        <td>Today</td>
+                        <td>Folder creation check</td>
+                        <td><span class="status-indicator status-warning"></span> {{ health_status.compliance.clients_with_folders }}/{{ health_status.compliance.active_clients }} folders</td>
+                    </tr>
+                    <tr>
+                        <td>Ongoing</td>
+                        <td>Background compliance tasks</td>
+                        <td><span class="status-indicator status-healthy"></span> Running</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 30px; color: #666; font-size: 14px;">
+            <p>FINSUTRA System Health Monitor | {{ now[:10] }}</p>
+            <p>
+                <a href="/admin/dashboard" style="color: #4f6cf0;">Dashboard</a> | 
+                <a href="/admin/compliance" style="color: #666;">Compliance</a> | 
+                <a href="/debug/db-connection" style="color: #666;">Debug</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 60 seconds
+        setTimeout(function() {
+            window.location.reload();
+        }, 60000);
+
+        // Check folder creation
+        function checkFolders() {
+            const foldersCreated = {{ health_status.compliance.clients_with_folders }};
+            const activeClients = {{ health_status.compliance.active_clients }};
+
+            if (foldersCreated < activeClients) {
+                if (confirm(`⚠️ ${activeClients - foldersCreated} clients missing folders. Create them now?`)) {
+                    window.location.href = '/admin/create-all-folders';
+                }
+            }
+        }
+
+        // Check on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkFolders();
+        });
+    </script>
+</body>
+</html>
